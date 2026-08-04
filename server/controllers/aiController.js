@@ -114,6 +114,12 @@ export const uploadResume = async (req, res) => {
       "description": "project description"
     }
   ],
+  "achievements": [
+    {
+      "title": "achievement title",
+      "description": "achievement description"
+    }
+  ]
   "education": [
     {
       "institution": "university name",

@@ -35,6 +35,12 @@ const ResumeSchema = new mongoose.Schema({
             description: {type: String},
         }
     ],
+    achievements: [
+  {
+    title: { type: String, default: '' },
+    description: { type: String, default: '' }
+  }
+  ],
     education: [
         {
             institution: {type: String},
