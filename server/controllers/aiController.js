@@ -81,51 +81,51 @@ export const uploadResume = async (req, res) => {
     const systemPrompt =
       "You are an expert AI Agent to extract data from resume.";
 
-    const userPrompt = `extract data from this resume: ${resumeText}
-    Provide data in the following JSON format with no additional text before or
-    after:
-    
+    const userPrompt = `Extract data from this resume: ${resumeText}
+
+    Return ONLY this JSON structure with actual values, no type definitions:
+{
+  "professional_summary": "actual summary text here",
+  "skills": ["skill1", "skill2", "skill3"],
+  "personal_info": {
+    "image": "",
+    "full_name": "actual name",
+    "profession": "actual profession",
+    "email": "actual email",
+    "phone": "actual phone",
+    "location": "actual location",
+    "linkedin": "actual linkedin url",
+    "website": ""
+  },
+  "experience": [
     {
-    professional_summary: {type: String, default: ''},
-    skills: [{type: String}],
-    personal_info: {
-        image: {type: String, default: ''},
-        full_name: {type: String, default: ''},
-        profession: {type: String, default: ''},
-        email: {type: String, default: ''},
-        phone: {type: String, default: ''},
-        location: {type: String, default: ''},
-        linkedin: {type: String, default: ''},
-        website: {type: String, default: ''},
-    },
-    experience: [
-        {
-            company: {type: String},
-            position: {type: String},
-            start_date: {type: String},
-            end_date: {type: String},
-            description: {type: String},
-            is_current: {type: Boolean} ,
-        }
-    ],
-    project: [
-        {
-            name: {type: String},
-            type: {type: String},
-            description: {type: String},
-        }
-    ],
-    education: [
-        {
-            institution: {type: String},
-            degree: {type: String},
-            field: {type: String},
-            graduation_date: {type: String},
-            gpa: {type: String},
-        }
-    ],
+      "company": "company name",
+      "position": "job title",
+      "start_date": "start date",
+      "end_date": "end date",
+      "description": "job description",
+      "is_current": false
     }
-    `;
+  ],
+  "project": [
+    {
+      "name": "project name",
+      "type": "project type",
+      "description": "project description"
+    }
+  ],
+  "education": [
+    {
+      "institution": "university name",
+      "degree": "degree name",
+      "field": "field of study",
+      "graduation_date": "graduation date",
+      "gpa": ""
+    }
+  ]
+}
+
+IMPORTANT: Return actual extracted values only. No type definitions. No default keywords.`;
 
     const response = await ai.chat.completions.create({
       model: process.env.OPENAI_MODEL,
