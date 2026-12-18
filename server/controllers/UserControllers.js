@@ -11,10 +11,10 @@ const generateToken = (userId) => {
 // controller for user registration
 // POST: /api/users/register
 export const registerUser = async (req, res) => {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body ?? {};
 
     // ✅ Validate input
-    if (!name || !email || !password) {
+    if (![name, email, password].every(value => typeof value === 'string' && value.trim())) {
         return res.status(400).json({ message: 'All fields are required' })
     }
 
@@ -29,7 +29,7 @@ export const registerUser = async (req, res) => {
     // ✅ Check if user already exists
     const existingUser = await User.findOne({ email })
     if (existingUser) {
-        return res.status(400).json({ message: 'Email already registered. Please login.' })
+        return res.status(409).json({ message: 'Email already registered. Please login.' })
     }
 
     // ✅ Create new user
@@ -52,23 +52,23 @@ export const registerUser = async (req, res) => {
 // controller for user login
 // POST: /api/users/login
 export const loginUser = async (req, res) => {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
     // ✅ Validate input
-    if (!email || !password) {
+    if (![email, password].every(value => typeof value === 'string' && value.trim())) {
         return res.status(400).json({ message: 'Email and password are required' })
     }
 
     // ✅ Check if user exists
     const user = await User.findOne({ email })
     if (!user) {
-        return res.status(400).json({ message: 'Invalid email or password' })
+        return res.status(401).json({ message: 'Invalid email or password' })
     }
 
     // ✅ Check if password is correct
     const isMatch = await user.comparePassword(password)
     if (!isMatch) {
-        return res.status(400).json({ message: 'Invalid email or password' })
+        return res.status(401).json({ message: 'Invalid email or password' })
     }
 
     // ✅ Return success

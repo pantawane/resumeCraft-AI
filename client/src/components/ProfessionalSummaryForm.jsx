@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast'
 import { Loader2, Sparkles } from 'lucide-react'
 import React, { useState } from 'react'
 import { useSelector } from 'react-redux'

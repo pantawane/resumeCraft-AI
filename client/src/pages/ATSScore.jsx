@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useSelector } from "react-redux";
@@ -11,26 +11,26 @@ const ATSScore = () => {
   const [jobDescription, setJobDescription] = useState("");
   const [analysis, setAnalysis] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [loadingResumes, setLoadingResumes] = useState(false);
+  const [loadingResumes, setLoadingResumes] = useState(true);
   const [mode, setMode] = useState("basic"); // "basic" or "match"
 
   // Load user resumes when component mounts
-  useState(() => {
+  useEffect(() => {
+    if (!token) return;
     const loadResumes = async () => {
       try {
-        setLoadingResumes(true);
         const { data } = await api.get("/api/users/resumes", {
           headers: { Authorization: `Bearer ${token}` },
         });
         setAllResumes(data.resumes);
-      } catch (error) {
+      } catch {
         toast.error("Failed to load resumes");
       } finally {
         setLoadingResumes(false);
       }
     };
     loadResumes();
-  }, []);
+  }, [token]);
 
   const handleAnalyze = async () => {
     if (!selectedResumeId) {
@@ -138,7 +138,7 @@ const ATSScore = () => {
             <label className="text-sm font-medium text-gray-700 block mb-2">
               Select Your Resume
             </label>
-            <select
+            <select disabled={loadingResumes}
               value={selectedResumeId}
               onChange={(e) => setSelectedResumeId(e.target.value)}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400"

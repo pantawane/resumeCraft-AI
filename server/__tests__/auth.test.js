@@ -75,7 +75,7 @@ describe('POST /api/users/register', () => {
         password: 'password123'
       });
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(409);
     expect(res.body.message).toBe('Email already registered. Please login.');
   });
 
@@ -119,7 +119,7 @@ describe('POST /api/users/login', () => {
         password: 'wrongpassword'
       });
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
     expect(res.body.message).toBe('Invalid email or password');
   });
 
@@ -131,7 +131,7 @@ describe('POST /api/users/login', () => {
         password: 'password123'
       });
 
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(401);
     expect(res.body.message).toBe('Invalid email or password');
   });
 

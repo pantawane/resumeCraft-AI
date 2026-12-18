@@ -1,3 +1,4 @@
+import { linkedInFields } from './linkedInFields.js';
 import Resume from "../models/Resume.js";
 import ai from "../configs/ai.js";
 
@@ -29,8 +30,8 @@ export const enhanceProfessionalSummary = async (req, res) => {
 
     const enhancedContent = response.choices[0].message.content;
     return res.status(200).json({ enhancedContent });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -61,8 +62,8 @@ export const enhanceJobDescription = async (req, res) => {
 
     const enhancedContent = response.choices[0].message.content;
     return res.status(200).json({ enhancedContent });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -150,11 +151,15 @@ IMPORTANT: Return actual extracted values only. No type definitions. No default 
 
     const extractedData = response.choices[0].message.content;
     const parsedData = JSON.parse(extractedData);
-    const newResume = await Resume.create({ userId, title, ...parsedData });
+    const fields = ['personal_info', 'professional_summary', 'experience', 'education',
+      'project', 'skills', 'achievements'];
+    const content = Object.fromEntries(fields.filter(key => Object.hasOwn(parsedData, key))
+      .map(key => [key, parsedData[key]]));
+    const newResume = await Resume.create({ ...content, userId, title, public: false });
 
     res.json({ resumeId: newResume._id });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -205,9 +210,8 @@ export const generateCoverLetter = async (req, res) => {
 
     // 6. Send back to frontend
     res.json({ coverLetter });
-  } catch (error) {
-    console.error("Cover Letter Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -320,9 +324,8 @@ export const analyzeATS = async (req, res) => {
     const analysis = JSON.parse(analysisText);
 
     res.json({ analysis });
-  } catch (error) {
-    console.error("ATS Analysis Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -371,9 +374,8 @@ export const generateTemplate = async (req, res) => {
       .trim();
 
     res.json({ templateHTML });
-  } catch (error) {
-    console.error("Template Generation Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -466,9 +468,8 @@ export const generateInterviewQuestions = async (req, res) => {
 
     const questions = JSON.parse(responseText);
     res.json({ questions });
-  } catch (error) {
-    console.error("Interview Questions Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -619,9 +620,8 @@ Return ONLY JSON, no extra text.`;
 
     const suggestions = JSON.parse(responseText);
     res.json({ suggestions });
-  } catch (error) {
-    console.error("Bullet Suggestions Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -636,7 +636,9 @@ export const importLinkedIn = async (req, res) => {
 
     const prompt = `You are an expert resume parser specializing in LinkedIn profiles.
     
-Extract ALL information from this LinkedIn PDF export and return a structured JSON.
+Extract information from this LinkedIn PDF export and return structured JSON.
+Use YYYY-MM for known months, YYYY for year-only dates and Present for current roles.
+Do not invent missing months or dates.
 
 LINKEDIN PDF CONTENT:
 ${pdfText}
@@ -700,34 +702,12 @@ Important rules:
 
     const extractedData = JSON.parse(responseText);
 
-    // Save as new resume in database
-    const Resume = (await import("../models/Resume.js")).default;
-
-    // Fix: Convert description array to string if AI returns array
-    const fixedExperience = extractedData.experience.map((exp) => ({
-      ...exp,
-      description: Array.isArray(exp.description)
-        ? exp.description.join("\n") // join array into string
-        : exp.description || "",
-    }));
-
-    // Fix: Same for projects
-    const fixedProjects = extractedData.project.map((proj) => ({
-      ...proj,
-      description: Array.isArray(proj.description)
-        ? proj.description.join("\n")
-        : proj.description || "",
-    }));
-
+    const fields = linkedInFields(extractedData);
+    const name = fields.personal_info.full_name;
     const resume = await Resume.create({
+      ...fields,
       userId: req.userId,
-      title: title || `${extractedData.personal_info.name}'s LinkedIn Resume`,
-      personal_info: extractedData.personal_info,
-      professional_summary: extractedData.professional_summary,
-      experience: fixedExperience,
-      education: extractedData.education,
-      skills: extractedData.skills,
-      project: fixedProjects,
+      title: title || (name ? name + "'s LinkedIn Resume" : "LinkedIn Resume"),
     });
 
     res.json({
@@ -735,8 +715,7 @@ Important rules:
       resumeId: resume._id,
       extractedData,
     });
-  } catch (error) {
-    console.error("LinkedIn Import Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };

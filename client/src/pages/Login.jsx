@@ -10,7 +10,7 @@ const Login = () => {
   const dispatch = useDispatch()
     const query = new URLSearchParams(window.location.search);
     const urlState = query.get("state");
-  const [state, setState] = React.useState("login");
+  const [state, setState] = React.useState(urlState === "register" ? "register" : "login");
 
   const [formData, setFormData] = React.useState({
     name: "",

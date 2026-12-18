@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useSelector } from "react-redux";
@@ -28,19 +28,20 @@ const InterviewPrep = () => {
   const [expandedIndex, setExpandedIndex] = useState(null);
 
   // Load resumes
-  useState(() => {
+  useEffect(() => {
+    if (!token) return;
     const loadResumes = async () => {
       try {
         const { data } = await api.get("/api/users/resumes", {
           headers: { Authorization: `Bearer ${token}` },
         });
         setAllResumes(data.resumes);
-      } catch (error) {
+      } catch {
         toast.error("Failed to load resumes");
       }
     };
     loadResumes();
-  }, []);
+  }, [token]);
 
   const handleGenerate = async () => {
     if (!selectedResumeId) {

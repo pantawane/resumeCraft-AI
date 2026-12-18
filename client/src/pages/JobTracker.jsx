@@ -31,23 +31,23 @@ const JobTracker = () => {
   const [submitting, setSubmitting] = useState(false);
 
   // Load all jobs
-  const loadJobs = async () => {
-    try {
-      const { data } = await api.get("/api/jobs/all", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      setJobs(data.jobs);
-    } catch (error) {
-      toast.error("Failed to load jobs");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
-    if (!token) return;
-    loadJobs();
-  }, [token]);
+    if (!token) return
+    const loadJobs = async () => {
+      try {
+        const { data } = await api.get("/api/jobs/all", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setJobs(data.jobs);
+      } catch {
+        toast.error("Failed to load jobs");
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadJobs()
+  }, [token])
 
   // Handle form input
   const handleChange = (e) => {
@@ -105,7 +105,7 @@ const JobTracker = () => {
       });
       setJobs(jobs.map(j => j._id === jobId ? data.job : j));
       toast.success(`Moved to ${newStatus}!`);
-    } catch (error) {
+    } catch {
       toast.error("Failed to update status");
     }
   };
@@ -119,7 +119,7 @@ const JobTracker = () => {
       });
       setJobs(jobs.filter(j => j._id !== jobId));
       toast.success("Deleted!");
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete");
     }
   };

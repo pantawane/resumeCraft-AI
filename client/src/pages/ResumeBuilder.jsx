@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { dummyResumeData } from '../assets/assets';
 import { ArrowLeftIcon, Briefcase, ChevronLeft, ChevronRight, DownloadIcon, EyeIcon, EyeOffIcon, FileText, FolderIcon, GraduationCap, Share2Icon, Sparkles, User } from 'lucide-react';
 import PersonalInfoForm from '../components/PersonalInfoForm';
 import ResumePreview from '../components/ResumePreview';
@@ -16,37 +15,15 @@ import api from '../configs/api';
 import toast from 'react-hot-toast';
 
 const ResumeBuilder = () => {
+  const { resumeId } = useParams()
+  return <ResumeEditor key={resumeId} resumeId={resumeId} />
+}
 
-  const { resumeId } = useParams();
+const ResumeEditor = ({ resumeId }) => {
   const {token} = useSelector(state => state.auth)
 
-  const [resumeData, setResumeData] = useState({
-    _id: '',
-    title: '',
-    personal_info: {},
-    professional_summary: '',
-    experience: [],
-    education: [],
-    project: [],
-    skills: [],
-    template: "classic",
-    accent_color: "#3B82F6",
-    public: false,
-  })
-
-  const loadExistingResume = async () => {
-    try {
-      const {data} = await api.get('/api/resumes/get/' + resumeId, {headers: {
-        Authorization: `Bearer ${token}`}})
-        if(data.resume){
-          setResumeData(data.resume)
-          document.title = data.resume.title;
-        }
-    } catch (error) {
-      console.log(error.message);
-    }
-  }
-
+  const [resumeData, setResumeData] = useState(null)
+  const [loadError, setLoadError] = useState(false)
   const [activeSectionIndex, setActiveSectionIndex] = useState(0)
   const [removeBackground, setRemoveBackground] = useState(false);
 
@@ -61,9 +38,30 @@ const ResumeBuilder = () => {
 
   const activeSection = sections[activeSectionIndex];
 
-  useEffect(()=>{
-    loadExistingResume();
-  },[])
+  useEffect(() => {
+    if (!token) return
+    const controller = new AbortController()
+    api.get('/api/resumes/get/' + resumeId, {
+      headers: { Authorization: 'Bearer ' + token },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      if (controller.signal.aborted) return
+      if (data.resume?._id !== resumeId) {
+        setLoadError(true)
+        return
+      }
+      setResumeData(data.resume)
+      document.title = data.resume.title
+    }).catch(() => {
+      if (!controller.signal.aborted) setLoadError(true)
+    })
+    return () => controller.abort()
+  }, [resumeId, token])
+
+  if (loadError) {
+    return <div role="alert">Unable to load this resume. <Link to="/app">Back to dashboard</Link></div>
+  }
+  if (!resumeData) return <p role="status">Loading resume...</p>
 
   const changeResumeVisibility = async () => {
     try {
@@ -74,7 +72,7 @@ const ResumeBuilder = () => {
       const {data} = await api.put('/api/resumes/update', formData, {headers: {
       Authorization: `Bearer ${token}`}})
 
-      setResumeData({...resumeData, public: !resumeData.public})
+      setResumeData(current => ({...current, public: data.resume.public}))
       toast.success(data.message)
 
     } catch (error) {
@@ -109,7 +107,7 @@ const ResumeBuilder = () => {
       const formData = new FormData()
       formData.append("resumeId", resumeId)
       formData.append("resumeData", JSON.stringify(updatedResumeData))
-      removeBackground && formData.append("removeBackground", "yes");
+      formData.append("removeBackground", String(removeBackground));
       const hasImageFile = typeof resumeData.personal_info.image === 'object';
       hasImageFile && formData.append("image", resumeData.personal_info.image)
 
@@ -163,16 +161,14 @@ const ResumeBuilder = () => {
 
                 <div className='flex items-center'>
                   {activeSectionIndex !== 0 && (
-                    <button onClick={()=> setActiveSectionIndex((prevIndex)=> Math.max
-                    (prevIndex - 1, 0))} className='flex items-center gap-1 p-3 rounded-lg
+                    <button onClick={()=> setActiveSectionIndex((prevIndex)=> Math.max(prevIndex - 1, 0))} className='flex items-center gap-1 p-3 rounded-lg
                     text-sm font-medium text-gray-600 hover:bg-gray-50
                     transition-all' disabled={activeSectionIndex === 0}>
                       <ChevronLeft className='size-4' /> Previous
                     </button>
                   )}
 
-                   <button onClick={()=> setActiveSectionIndex((prevIndex)=> Math.min
-                    (prevIndex +1, sections.length - 1))} className={`flex
+                   <button onClick={()=> setActiveSectionIndex((prevIndex)=> Math.min(prevIndex +1, sections.length - 1))} className={`flex
                     items-center gap-1 p-3 rounded-1g text-sm font-medium
                     text-gray-600 hover:bg-gray-50 transition-all ${activeSectionIndex === sections.length - 1 && 'opacity-50'}`} disabled={activeSectionIndex === sections.length - 1}>
                            Next <ChevronRight className='size-4' /> 

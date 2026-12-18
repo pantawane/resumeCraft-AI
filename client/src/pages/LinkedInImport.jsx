@@ -3,7 +3,7 @@ import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import pdfToText from "react-pdftotext";
+import pdfToText from "../utils/pdfToText";
 
 const steps = [
   {
@@ -70,7 +70,6 @@ const LinkedInImport = () => {
       setLoading(true);
       toast.loading("Reading your LinkedIn profile...", { id: "import" });
 
-      // Extract text from PDF using react-pdftotext
       const pdfText = await pdfToText(pdfFile);
 
       toast.loading("AI is analyzing your profile...", { id: "import" });
@@ -92,7 +91,7 @@ const LinkedInImport = () => {
 
     } catch (error) {
       toast.error(
-        error.response?.data?.message || "Import failed. Try again.",
+        error.response?.data?.message || error.message || "Import failed. Try again.",
         { id: "import" }
       );
     } finally {
@@ -243,7 +242,7 @@ const LinkedInImport = () => {
           </button>
 
           <p className="text-xs text-gray-400 text-center mt-3">
-            Your PDF is processed locally and never stored on our servers
+            Your browser extracts the text. Import sends that text for AI processing and saves the resulting resume.
           </p>
         </div>
 
