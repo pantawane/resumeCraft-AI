@@ -56,3 +56,11 @@ From the matching directory run:
     .venv/Scripts/python.exe benchmark.py
 
 The model-dependent test skips when artifacts are absent. The benchmark requires the model. Its 23 short synthetic resumes measure engine time only. The role scenarios are representative fixtures derived from job summaries, not validated employer outcomes. Run the Express and client suites from the repository root as documented in the main README.
+
+## Personal evidence retrieval
+
+Express loads the signed-in user's Master Profile and omits excluded claims and unrelated categories. Only eligible claim text and the job description go to /retrieve. For named project and employment bullets, the search omits the prefix so a name cannot supply a skill. Each required technology contributes four points and each preferred match two. Up to four shared words contribute a quarter point each. The optional local model adds up to one point of cosine similarity for the leading 128 candidates. Vectors live in a request-scoped memory cache. Only matching skills or a combined rank of at least 0.7 reach the recommendation stage.
+
+The API maps indices back to the owner's source text. It shows up to 30 suggestions with verified options first. Pending, ambiguous and semantic-only matches require review. Similar claims with competing numbers are flagged using a numeric pattern check. This heuristic cannot detect every contradiction. Verification represents the user's approval. No external fact checking, generated metrics, job text or library examples supply resume wording.
+
+The server applies selected IDs to a fresh private draft from the saved source. It copies a single verified summary, adds relevant skills and appends exact bullet text to a uniquely named project or employer. The same local scorer compares source and draft. Each review offers at most one approved bullet per named destination. The highest-ranked approved skill for each requirement takes priority over redundant alternatives. A lower score is possible. Profile revisions and source changes invalidate the review. A save creates a new resume with a private family identifier. History lists owned members of that family. These are ordinary editable resumes, so editing or deleting one changes what can be restored. Unsaved decisions stay in the current workspace only.

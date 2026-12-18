@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from retrieval import retrieve
 from engine import analyze
 from semantic import load_encoder
 
@@ -75,5 +76,20 @@ def score(request: Analysis):
         encoder = None if request.mode == "health" else load_encoder()
         return analyze(request.mode, [r.model_dump() for r in request.resumes],
                        request.description, request.asOf, encoder)
+    finally:
+        capacity.release()
+
+
+class Retrieval(BaseModel):
+    description: str = Field(min_length=1, max_length=20000)
+    claims: list[Text] = Field(max_length=2000)
+
+
+@app.post("/retrieve")
+def recommendations(request: Retrieval):
+    if not capacity.acquire(blocking=False):
+        raise HTTPException(429, "Local matcher is busy")
+    try:
+        return retrieve(request.description, request.claims, load_encoder())
     finally:
         capacity.release()

@@ -17,7 +17,9 @@
       "v2/profile-api": false,
       "v2/profile-workspace": false,
       "v2/matching-engine": false,
-      "v2/local-matching": false
+      "v2/local-matching": false,
+      "v2/personal-retrieval": false,
+      "v2/evidence-optimizer": false
     }
   }
 }
