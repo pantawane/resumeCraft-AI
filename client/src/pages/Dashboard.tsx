@@ -1,251 +1,167 @@
-import type { ResumeListItem } from '../types'
+import { useWorkspace } from '../app/workspace'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { ArrowRight, BriefcaseBusiness, CalendarDays, Check, FileText, Files, Pencil, Plus, Trash2, Upload, Users } from 'lucide-react'
+import toast from 'react-hot-toast'
+import api from '../configs/api'
+import { useSelector } from '../app/hooks'
+import { Empty, Modal, Panel } from '../components/WorkspaceUI'
+import type { Job, ResumeListItem } from '../types'
 import { errorMessage } from '../utils/errorMessage'
-import { FilePenLineIcon, LoaderCircleIcon, PencilIcon, PlusIcon, TrashIcon, UploadCloud, UploadCloudIcon, XIcon } from 'lucide-react'
-import {useEffect, useState} from 'react'
-import { useNavigate } from 'react-router-dom';
-import { useSelector } from '../app/hooks';
-import toast from 'react-hot-toast';
-import api from '../configs/api';
 import pdfToText from '../utils/pdfToText'
 
-const Dashboard = () => {
+type Action = 'create' | 'rename' | 'upload' | 'delete'
+const labels = { create: 'Create Resume', rename: 'Rename resume', upload: 'Upload Resume', delete: 'Delete resume' }
+const date = (iso: string) => new Date(iso).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' })
 
-    const {user, token} = useSelector(state => state.auth)
+export default function Dashboard() {
+  const { user, token } = useSelector(state => state.auth)
+  const location = useLocation()
+  const pathname = location.pathname.replace(/\/+$/, '')
+  const [params, setParams] = useSearchParams()
+  const overview = pathname === '/app' || pathname === '/app/'
+  const library = pathname === '/app/resumes' || pathname === '/app/editor'
+  const query = params.get('q') ?? ''
+  const [resumes, setResumes] = useState<ResumeListItem[]>()
+  const [jobs, setJobs] = useState<Job[]>()
+  const [failed, setFailed] = useState(false)
+  const { setJob } = useWorkspace()
+  const [prompt, setPrompt] = useState('')
+  const isUrl = /^https?:\/\/\S+$/i.test(prompt.trim())
+  const [selected, setSelected] = useState('')
+  const [dialog, setDialog] = useState<{ action: Action; item?: ResumeListItem }>()
+  const [busy, setBusy] = useState(false)
+  const navigate = useNavigate()
 
-    const colors = ["#9333ea", "#d97706", "#dc2626", "#0284c7", "#16a34a"]
-    const [allResumes, setAllResumes] = useState<ResumeListItem[]>([]);
-    const [showCreateResume, setShowCreateResume] = useState(false)
-    const [showUploadResume, setShowUploadResume] = useState(false)
-    const [title, setTitle] = useState('')
-    const [resume, setResume] = useState<File | null>(null)
-    const [editResumeId, setEditResumeId] = useState('')
-
-    const [isLoading, setIsLoading] = useState(false)
-    const navigate = useNavigate()
-
-    const createResume = async (event: React.FormEvent<HTMLFormElement>) => {
-        try {
-            event.preventDefault()
-            const { data } = await api.post<{ resume: ResumeListItem }>('/api/resumes/create', {title}, {headers: {
-                Authorization: `Bearer ${token}`}})
-                setAllResumes([...allResumes, data.resume])
-                setTitle('')
-                setShowCreateResume(false)
-                navigate(`/app/builder/${data.resume._id}`)
-        } catch (error) {
-            toast.error(errorMessage(error))
-        }
+  useEffect(() => {
+    const controller = new AbortController()
+    const config = { headers: { Authorization: 'Bearer ' + token }, signal: controller.signal }
+    function fail(error: unknown) {
+      if (!controller.signal.aborted) {
+        toast.error(errorMessage(error))
+        setFailed(true)
+      }
     }
+    api.get<{ resumes: ResumeListItem[] }>('/api/users/resumes', config)
+      .then(({ data }) => setResumes(data.resumes.slice().sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))))
+      .catch(fail)
+    if (overview) api.get<{ jobs: Job[] }>('/api/jobs/all', config)
+      .then(({ data }) => setJobs(data.jobs.slice().sort((a,b) => b.createdAt.localeCompare(a.createdAt))))
+      .catch(fail)
+    return () => controller.abort()
+  }, [token, overview])
 
-    const uploadResume = async (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        setIsLoading(true)
-        try {
-            const resumeText = await pdfToText(resume)
-            const { data } = await api.post<{ resumeId: string }>('/api/ai/upload-resume', {title, resumeText}, {headers: {
-            Authorization: `Bearer ${token}`}})
-            setTitle('')
-            setResume(null)
-            setShowUploadResume(false)
-            navigate(`/app/builder/${data.resumeId}`)
-        } catch (error) {
-            toast.error(errorMessage(error))
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!dialog || busy) return
+    const form = new FormData(event.currentTarget)
+    const title = String(form.get('title') ?? '').trim()
+    const { action, item } = dialog
+    if (action !== 'delete' && !title) return toast.error('Enter a title')
+    const config = { headers: { Authorization: 'Bearer ' + token } }
+    setBusy(true)
+    try {
+      if (action === 'create') {
+        const { data } = await api.post<{ resume: ResumeListItem }>('/api/resumes/create', { title }, config)
+        navigate('/app/builder/' + data.resume._id)
+      } else if (action === 'upload') {
+        const file = form.get('pdf')
+        if (!(file instanceof File)) throw new Error('Select a PDF')
+        const resumeText = await pdfToText(file)
+        const { data } = await api.post<{ resumeId: string }>('/api/ai/upload-resume', { title, resumeText }, config)
+        navigate('/app/builder/' + data.resumeId)
+      } else if (item && action === 'rename') {
+        await api.put<{ message: string }>('/api/resumes/update', { resumeId: item._id, resumeData: { title } }, config)
+        setResumes(old => old?.map(row => row._id === item._id ? { ...row, title } : row))
+      } else if (item && action === 'delete') {
+        await api.delete<{ message: string }>('/api/resumes/delete/' + item._id, config)
+        setResumes(old => old?.filter(row => row._id !== item._id))
+        if (item._id === selected) setSelected('')
+      }
+      setDialog(undefined)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setBusy(false)
     }
-    setIsLoading(false)
-}
+  }
 
-    const editTitle = async (event: React.FormEvent<HTMLFormElement>) => {
-        try {
-            event.preventDefault()
-            const {data} = await api.put<{ message: string }>(`/api/resumes/update`, {resumeId: editResumeId,
-            resumeData: {title}} ,{headers: {Authorization: `Bearer ${token}`}})
-            setAllResumes(allResumes.map(resume => resume._id === editResumeId ? {...resume, title} : resume))
-            setTitle('')
-            setEditResumeId('')
-            toast.success(data.message)
-        } catch (error) {
-            toast.error(errorMessage(error))
-        }
-    }
+  const results = resumes?.filter(item => item.title.toLowerCase().includes(query.trim().toLowerCase()))
+  const time = new Date()
+  const greeting = time.getHours() < 12 ? 'morning' : time.getHours() < 18 ? 'afternoon' : 'evening'
+  const stats = [
+    ['Applications', jobs?.length, BriefcaseBusiness],
+    ['Interviews', jobs?.filter(job => job.status === 'interview').length, Users],
+    ['Offers', jobs?.filter(job => job.status === 'offer').length, Check],
+    ['Resumes', resumes?.length, Files],
+  ] as const
+  const actions = <div className="rc-actions">
+    <button className="rc-button" onClick={() => setDialog({ action: 'upload' })}><Upload />Upload Existing</button>
+    <button className="rc-button primary" onClick={() => setDialog({ action: 'create' })}><Plus />Create Resume</button>
+  </div>
 
-    const deleteResume = async (resumeId: string) => {
-        try {
-            const confirm = window.confirm('Are you sure you want to delete this resume? ');
-        if(confirm){
-            const {data} = await api.delete<{ message: string }>(`/api/resumes/delete/${resumeId}`,{headers: {
-            Authorization: `Bearer ${token}`}})
-            setAllResumes(allResumes.filter(resume => resume._id !== resumeId))
-            toast.success(data.message)
-        }
-        } catch (error) {
-            toast.error(errorMessage(error))
-        }
-    }
-
-    useEffect(()=> {
-        if (!token) return
-        const controller = new AbortController()
-        api.get<{ resumes: ResumeListItem[] }>('/api/users/resumes', {
-            headers: { Authorization: 'Bearer ' + token },
-            signal: controller.signal
-        }).then(({ data }) => setAllResumes(data.resumes))
-          .catch(error => {
-              if (!controller.signal.aborted) toast.error(errorMessage(error, 'Failed to load resumes'))
-          })
-        return () => controller.abort()
-    }, [token])
-
-  return (
-    <div>
-      <div className='max-w-7xl mx-auto px-4 py-8'>
-        <p className='text-2xl font-medium mb-6 bg-gradient-to-r from-slate-600 to-slate-700
-        bg-clip-text text-transparent sm:hidden'>Welcome, {user?.name}</p>
-
-        <div className='flex gap-4'>
-            <button onClick={()=> setShowCreateResume(true)} className='w-full bg-white sm:max-w-36 h-48 flex flex-col items-center
-            justify-center rounded-lg gap-2 text-slate-600 border border-dashed
-            border-slate-300 group hover:border-indigo-500 hover:shadow-lg transition-all
-            duration-300 cursor-pointer'>
-                <PlusIcon className='size-11 transition-all duration-300 p-2.5
-                bg-gradient-to-br from-indigo-300 to-indigo-500 text-white rounded-full'/>
-                <p className='text-sm group-hover:text-indigo-600 transition-all
-                duration-300'>Create Resume</p>
-            </button>
-
-            <button onClick={()=> setShowUploadResume(true)} className='w-full bg-white sm:max-w-36 h-48 flex flex-col items-center
-            justify-center rounded-lg gap-2 text-slate-600 border border-dashed
-            border-slate-300 group hover:border-purple-500 hover:shadow-lg transition-all
-            duration-300 cursor-pointer'>
-                <UploadCloudIcon className='size-11 transition-all duration-300 p-2.5
-                bg-gradient-to-br from-purple-300 to-purple-500 text-white rounded-full'/>
-                <p className='text-sm group-hover:text-purple-600 transition-all
-                duration-300'>Upload Existing</p>
-            </button>
+  return <div className="rc-page">
+    <div className="rc-between rc-heading"><div>
+      <h1>{overview ? 'Good ' + greeting + ', ' + user?.name.split(' ')[0] : library ? pathname === '/app/editor' ? 'Resume editor' : 'My resumes' : 'New application'}</h1>
+      <p>{overview ? 'Here’s where your job search stands today.' : library ? 'Open a resume to edit, share or download it.' : 'Start with the job description and a resume.'}</p>
+    </div>{overview ? <span className="rc-date"><CalendarDays />{date(time.toISOString())}</span> : actions}</div>
+    {failed && <p role="alert">Some data could not be loaded. <button className="rc-link" onClick={() => window.location.reload()}>Retry</button></p>}
+    {!library && <section className="rc-hero">
+      <div className="rc-compose">
+        <h2>Check your resume against a job</h2>
+        <div className="rc-paper">
+          <textarea aria-label="Job description" placeholder="Paste a job description or a job URL…" value={prompt} onChange={e => setPrompt(e.target.value)} />
+          <div className="rc-between">
+            {isUrl ? <p>Links open a tracker draft. Use job text for matching.</p> : resumes?.length === 0 ? <button className="rc-link" onClick={() => setDialog({ action: 'create' })}><Plus />Create a resume</button> :
+              <select aria-label="Choose resume" value={selected} onChange={e => setSelected(e.target.value)}>
+                <option value="">Choose resume</option>
+                {resumes?.map(item => <option key={item._id} value={item._id}>{item.title}</option>)}
+              </select>}
+            <button className="rc-button primary" onClick={() => {
+              if (!prompt.trim()) return toast.error('Paste the job description first')
+              if (isUrl) {
+                if (!URL.canParse(prompt.trim())) return toast.error('Enter a valid job URL')
+                setJob({ selected: '', prompt: prompt.trim() })
+                navigate('/app/job-tracker')
+                return
+              }
+              if (!selected) return toast.error('Select a resume first')
+              setJob({ prompt, selected })
+              navigate('/app/ats-score')
+            }}>{isUrl ? 'Track job' : 'Review match'} <ArrowRight /></button>
+          </div>
         </div>
-
-        <hr className='border-slate-300 my-6 sm:w-[305px]' />
-
-        <div className='grid grid-cols-2 sm:flex flex-wrap gap-4'>
-            {allResumes.map((resume, index)=>{
-                const baseColor = colors[index % colors.length];
-                return (
-                    <button key={index} onClick={()=> navigate(`/app/builder/${resume._id}`)} className='relative w-full sm:max-w-36 h-48 flex
-                    flex-col items-center justify-center rounded-lg gap-2 border group
-                    hover:shadow-lg transition-all duration-300 cursor-pointer' style={{background: `linear-gradient(135deg, ${baseColor}10, ${baseColor}40)
-                    `, borderColor: baseColor + '40'}}>
-
-                        <FilePenLineIcon className='size-7 group-hover:scale-105
-                        transition-all' style={{color: baseColor}}/>
-                        <p className='text-sm group-hover:scale-105 transition-all px-2
-                        text-center' style={{ color: baseColor }}>{resume.title}</p>
-                        <p className='absolute bottom-1 text-[11px] text-slate-400
-                        group-hover:text-slate-500 transition-all duration-300 px-2
-                        text-center' style={{color: baseColor + '90' }}>
-                            Updated on {new Date(resume.updatedAt).toLocaleDateString()}
-                        </p>
-                        <div onClick={e=> e.stopPropagation()} className='absolute top-1 right-1 group-hover:flex items-center hidden'>
-                            <TrashIcon onClick={()=> deleteResume(resume._id)} className='size-7 p-1.5 hover:bg-white/50 rounded
-                            text-slate-700 transition-colors'/>
-                            <PencilIcon onClick={()=> {setEditResumeId(resume._id); setTitle(resume.title)}} className='size-7 p-1.5 hover:bg-white/50 rounded
-                            text-slate-700 transition-colors'/>
-                        </div>
-
-                    </button>
-                )
-            })}
-        </div>
-
-        {
-            showCreateResume && (
-                <form onSubmit={createResume} onClick={()=> setShowCreateResume(false)} className='fixed inset-0 bg-black/70 backdrop-blur bg-opacity-50
-                z-10 flex items-center justify-center'>
-
-                    <div onClick={e => e.stopPropagation()} className='relative bg-slate-50
-                    border shadow-md rounded-lg w-full max-w-sm p-6'>
-                        <h2 className='text-xl font-bold mb-4'>Create a Resume</h2>
-                        <input onChange={(e) =>setTitle(e.target.value)} value={title} type="text" placeholder='Enter resume title' className='w-full
-                        px-4 py-2 mb-4 focus:border-green-600 ring-green-600' required/>
-
-                        <button className='w-full py-2 bg-green-600 text-white rounded
-                        hover:bg-green-700 transition-colors'>Create Resume</button>
-                        <XIcon className='absolute top-4 right-4 text-slate-400
-                        hover:text-slate-600 cursor-pointer transition-colors' onClick={()=>
-                        {setShowCreateResume(false); setTitle('')}}/>
-                    </div>
-                </form>
-            )
-        }
-
-        {showUploadResume && (
-            <form onSubmit={uploadResume} onClick={()=> setShowUploadResume(false)} className='fixed inset-0 bg-black/70 backdrop-blur bg-opacity-50
-                z-10 flex items-center justify-center'>
-
-                    <div onClick={e => e.stopPropagation()} className='relative bg-slate-50
-                    border shadow-md rounded-lg w-full max-w-sm p-6'>
-                        <h2 className='text-xl font-bold mb-4'>Upload Resume</h2>
-                        <input onChange={(e) =>setTitle(e.target.value)} value={title} type="text" placeholder='Enter resume title' className='w-full
-                        px-4 py-2 mb-4 focus:border-green-600 ring-green-600' required/>
-
-                        <div>
-                            <label htmlFor="resume-input" className='block text-sm text-slate-700'>
-                                Select Resume file
-                                <div className='flex flex-col items-center justify-center gap-2
-                                border group text-slate-400 border-slate-400 border-dashed
-                                rounded-md p-4 py-10 my-4 hover:border-green-500
-                                hover:text-green-700 cursor-pointer transition-colors'>
-                                    {resume ? (
-                                        <p className='text-green-700'>{resume.name}</p>
-                                    ): (
-                                        <>
-                                             <UploadCloud className='size-14 stroke-1'/>
-                                             <p>Upload resume</p>
-                                        </>
-                                    )}
-                                </div>
-                            </label>
-                            <input type="file" id='resume-input' accept='.pdf' hidden
-                            onChange={(e)=> setResume(e.target.files?.[0] ?? null)} />
-                        </div>
-
-                        <button disabled={isLoading} className='w-full py-2 bg-green-600 text-white rounded
-                        hover:bg-green-700 transition-colors flex items-center justify-center gap-2'>
-                            {isLoading && <LoaderCircleIcon className='animate-spin size-4 text-white'/>}
-                            {isLoading ? 'Uploading...' : 'Upload Resume'}
-
-                            </button>
-                        <XIcon className='absolute top-4 right-4 text-slate-400
-                        hover:text-slate-600 cursor-pointer transition-colors' onClick={()=>
-                        {setShowUploadResume(false); setTitle('')}}/>
-                    </div>
-                </form>
-        )
-
-        }
-
-        {
-            editResumeId && (
-                <form onSubmit={editTitle} onClick={()=> setEditResumeId('')} className='fixed inset-0 bg-black/70 backdrop-blur bg-opacity-50
-                z-10 flex items-center justify-center'>
-
-                    <div onClick={e => e.stopPropagation()} className='relative bg-slate-50
-                    border shadow-md rounded-lg w-full max-w-sm p-6'>
-                        <h2 className='text-xl font-bold mb-4'>Edit Resume Title</h2>
-                        <input onChange={(e) =>setTitle(e.target.value)} value={title} type="text" placeholder='Enter resume title' className='w-full
-                        px-4 py-2 mb-4 focus:border-green-600 ring-green-600' required/>
-
-                        <button className='w-full py-2 bg-green-600 text-white rounded
-                        hover:bg-green-700 transition-colors'>Update</button>
-                        <XIcon className='absolute top-4 right-4 text-slate-400
-                        hover:text-slate-600 cursor-pointer transition-colors' onClick={()=>
-                        {setEditResumeId(''); setTitle('')}}/>
-                    </div>
-                </form>
-            )
-        }
-
       </div>
-    </div>
-  )
+      <div className="rc-art" aria-hidden="true"><div><i /><i /><i /><i /><i /><i /></div><span><Check /></span></div>
+    </section>}
+    {overview && <>
+      <div className="rc-stats">{stats.map(([label, count, Icon]) => <Link key={label} to={label === 'Resumes' ? '/app/resumes' : '/app/job-tracker'}>
+        <span><Icon /></span><div><p>{label}</p><strong>{count ?? '—'}</strong></div>
+      </Link>)}</div>
+      <Panel title="Recent applications" action={<Link className="rc-link" to="/app/job-tracker">Job tracker <ArrowRight /></Link>}>
+        {jobs?.length ? jobs.slice(0, 4).map(job => <Link className="rc-row" key={job._id} to="/app/job-tracker">
+          <b className="rc-letter">{job.company[0]}</b><div><strong>{job.position}</strong><p>{job.company}</p></div>
+          <time>{date(job.createdAt)}</time><span className={'rc-pill ' + job.status}>{job.status}</span>
+        </Link>) : <Empty>{jobs ? <>No applications yet. <Link className="rc-link" to="/app/job-tracker">Track your first job</Link></> : failed ? 'Applications unavailable' : 'Loading applications…'}</Empty>}
+      </Panel>
+    </>}
+    {library && <input aria-label="Filter resumes" placeholder="Filter by title" value={query} onChange={e => setParams({ q: e.target.value }, { replace: true })} />}
+    <Panel title={library ? 'Resume library' : 'Recent resumes'} action={!library && <Link className="rc-link" to="/app/resumes">View all <ArrowRight /></Link>}>
+      {results?.length ? results.slice(0, library ? undefined : 3).map(item => <div className="rc-row" key={item._id}>
+        <FileText /><Link to={'/app/builder/' + item._id}><strong>{item.title}</strong><p>Updated {date(item.updatedAt)}</p></Link>
+        <button className="rc-icon" aria-label={'Rename ' + item.title} onClick={() => setDialog({ action: 'rename', item })}><Pencil /></button>
+        <button className="rc-icon" aria-label={'Delete ' + item.title} onClick={() => setDialog({ action: 'delete', item })}><Trash2 /></button>
+      </div>) : <Empty>{resumes ? query ? 'No matching resumes.' : 'Create your first resume or upload an existing PDF.' : failed ? 'Resumes unavailable' : 'Loading resumes…'}</Empty>}
+      {overview && actions}
+    </Panel>
+    {dialog && <Modal title={labels[dialog.action]} close={() => { if (!busy) setDialog(undefined) }}>
+      <form onSubmit={submit}>
+        {dialog.action === 'delete' ? <p>Delete “{dialog.item?.title}”? This cannot be undone.</p> :
+          <label>Resume title<input name="title" required maxLength={150} defaultValue={dialog.item?.title} placeholder="Enter resume title" /></label>}
+        {dialog.action === 'upload' && <><input aria-label="Resume PDF" id="resume-input" name="pdf" type="file" accept="application/pdf" required />
+          <p>Uses the configured AI provider. For local PDF extraction, use Master Profile.</p></>}
+        <button className="rc-button primary" disabled={busy}>{busy ? 'Working…' : labels[dialog.action]}</button>
+      </form>
+    </Modal>}
+  </div>
 }
-
-export default Dashboard
