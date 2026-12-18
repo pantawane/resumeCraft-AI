@@ -3,3 +3,11 @@ node_modules
 *.log
 .vercel
 .env*
+
+dist/
+coverage/
+*.pdf
+*.zip
+*.tex
+
+.local-data/

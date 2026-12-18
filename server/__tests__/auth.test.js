@@ -1,29 +1,5 @@
 import request from 'supertest';
-import mongoose from 'mongoose';
 import app from '../server.js';
-
-// ✅ Connect to test database before all tests
-beforeAll(async () => {
-  await mongoose.connect(process.env.MONGODB_URI);
-});
-
-// ✅ Clean up test data after each test
-afterEach(async () => {
-  const collections = mongoose.connection.collections;
-  for (const key in collections) {
-    await collections[key].deleteMany({});
-  }
-});
-
-// ✅ Disconnect after all tests done
-afterAll(async () => {
-  await mongoose.connection.dropDatabase();
-  await mongoose.connection.close();
-});
-
-// ============================================
-// REGISTER TESTS
-// ============================================
 
 describe('POST /api/users/register', () => {
 
