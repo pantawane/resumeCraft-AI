@@ -11,5 +11,13 @@
       "src": "/(.*)",
       "dest": "server.js"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "develop": false,
+      "v2/development-setup": false,
+      "v2/security-and-imports": false,
+      "v2/quality-checks": false
+    }
+  }
 }
