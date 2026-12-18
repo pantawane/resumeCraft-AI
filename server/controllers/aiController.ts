@@ -1,3 +1,4 @@
+import { validAnalysis, validQuestions, validSuggestions } from './aiResults.js';
 import type { Response } from 'express';
 import type { Body, ResumeInput } from '../types/http.js';
 import { linkedInFields } from './linkedInFields.js';
@@ -318,7 +319,10 @@ export const analyzeATS = async (req: Body<{ resumeData: ResumeInput; jobDescrip
       .replace(/```/g, "")
       .trim();
 
-    const analysis = JSON.parse(analysisText);
+    const analysis: unknown = JSON.parse(analysisText);
+    if (!validAnalysis(analysis, Boolean(jobDescription))) {
+      return res.status(502).json({ message: 'Invalid analysis returned by AI provider' });
+    }
 
     res.json({ analysis });
   } catch {
@@ -461,7 +465,10 @@ export const generateInterviewQuestions = async (req: Body<{ resumeData: ResumeI
       .replace(/```/g, "")
       .trim();
 
-    const questions = JSON.parse(responseText);
+    const questions: unknown = JSON.parse(responseText);
+    if (!validQuestions(questions)) {
+      return res.status(502).json({ message: 'Invalid questions returned by AI provider' });
+    }
     res.json({ questions });
   } catch {
     return res.status(502).json({ message: 'Unable to complete AI request' });
@@ -612,7 +619,10 @@ Return ONLY JSON, no extra text.`;
       .replace(/```/g, "")
       .trim();
 
-    const suggestions = JSON.parse(responseText);
+    const suggestions: unknown = JSON.parse(responseText);
+    if (!validSuggestions(suggestions)) {
+      return res.status(502).json({ message: 'Invalid suggestions returned by AI provider' });
+    }
     res.json({ suggestions });
   } catch {
     return res.status(502).json({ message: 'Unable to complete AI request' });
