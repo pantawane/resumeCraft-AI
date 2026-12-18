@@ -1,3 +1,4 @@
+import DOMPurify from 'dompurify';
 import { useState } from "react";
 import axios from "axios";
 import { toast } from "react-hot-toast";
@@ -68,7 +69,14 @@ const TemplateGenerator = () => {
         { headers: { Authorization: `Bearer ${token}` } }
       );
 
-      setTemplateHTML(data.templateHTML);
+      const safeHtml = DOMPurify.sanitize(data.templateHTML, {
+        USE_PROFILES: { html: true },
+        FORBID_TAGS: ['form', 'input', 'button', 'iframe', 'object', 'embed', 'link', 'meta', 'base'],
+        FORBID_ATTR: ['src', 'srcset', 'href', 'action', 'ping'],
+      });
+      if (!safeHtml) throw new Error('Empty template');
+      const policy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
+      setTemplateHTML('<meta http-equiv="Content-Security-Policy" content="' + policy + '">' + safeHtml);
       setGenerationCount((prev) => prev + 1);
       toast.success("Template generated!");
 
@@ -87,6 +95,7 @@ const TemplateGenerator = () => {
     a.href = url;
     a.download = `${selectedProfession}-resume-template.html`;
     a.click();
+    URL.revokeObjectURL(url);
     toast.success("Template downloaded!");
   };
 
@@ -258,6 +267,8 @@ const TemplateGenerator = () => {
                 </div>
               ) : templateHTML ? (
                 <iframe
+                  sandbox=""
+                  referrerPolicy="no-referrer"
                   srcDoc={templateHTML}
                   className="w-full rounded-xl border"
                   style={{ height: "700px" }}

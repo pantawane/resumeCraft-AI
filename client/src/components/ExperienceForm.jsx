@@ -1,3 +1,4 @@
+import toast from 'react-hot-toast'
 import { Briefcase, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react'
 import React, { useState } from 'react'
 import { useSelector } from 'react-redux'

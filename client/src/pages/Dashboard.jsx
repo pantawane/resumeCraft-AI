@@ -1,6 +1,5 @@
 import { FilePenLineIcon, LoaderCircleIcon, PencilIcon, PlusIcon, TrashIcon, UploadCloud, UploadCloudIcon, XIcon } from 'lucide-react'
 import React, {useEffect, useState} from 'react'
-import { dummyResumeData } from '../assets/assets';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
@@ -22,16 +21,6 @@ const Dashboard = () => {
     const [isLoading, setIsLoading] = useState(false)
     const navigate = useNavigate()
 
-
-    const loadAllResumes = async () => {
-        try {
-            const { data } = await api.get('/api/users/resumes', {headers: {
-                Authorization: `Bearer ${token}`}})
-                setAllResumes(data.resumes)         
-        } catch (error) {
-            toast.error(error?.response?.data?.message || error.message)
-        }
-    }
 
     const createResume = async(event) => {
         try {
@@ -94,14 +83,23 @@ const Dashboard = () => {
 
 
     useEffect(()=> {
-        loadAllResumes()
-    }, [])
+        if (!token) return
+        const controller = new AbortController()
+        api.get('/api/users/resumes', {
+            headers: { Authorization: 'Bearer ' + token },
+            signal: controller.signal
+        }).then(({ data }) => setAllResumes(data.resumes))
+          .catch(error => {
+              if (!controller.signal.aborted) toast.error(error.response?.data?.message || 'Failed to load resumes')
+          })
+        return () => controller.abort()
+    }, [token])
 
   return (
     <div>
       <div className='max-w-7xl mx-auto px-4 py-8'>
         <p className='text-2xl font-medium mb-6 bg-gradient-to-r from-slate-600 to-slate-700
-        bg-clip-text text-transparent sm:hidden'>Welcome, Joe Doe</p>
+        bg-clip-text text-transparent sm:hidden'>Welcome, {user?.name}</p>
 
         <div className='flex gap-4'>
             <button onClick={()=> setShowCreateResume(true)} className='w-full bg-white sm:max-w-36 h-48 flex flex-col items-center

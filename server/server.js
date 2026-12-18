@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import morgan from "morgan";
 import helmet from "helmet";
 
+import protect from './middleware/authMiddleware.js';
 import userRouter from "./routes/userRoutes.js";
 import resumeRouter from "./routes/resumeRoutes.js";
 import aiRouter from "./routes/aiRoutes.js";
@@ -25,7 +26,8 @@ app.use(helmet());
 if (!isTest) app.use(morgan(':method :status :response-time ms'));
 
 // ✅ CORS
-app.use(cors({ origin: isLocal ? 'http://127.0.0.1:5173' : true }));
+const origin = isLocal ? 'http://127.0.0.1:5173' : process.env.CLIENT_ORIGIN;
+app.use(cors({ origin: origin || false }));
 
 // ✅ Body parser
 app.use(express.json({ limit: '10mb' }));
@@ -61,9 +63,10 @@ app.get("/", (req, res) => res.json({
   ]
 }));
 
-app.use("/api/users", authLimiter, userRouter);
+app.use(['/api/users/register', '/api/users/login'], authLimiter);
+app.use('/api/users', userRouter);
 app.use("/api/resumes", resumeRouter);
-app.use('/api/ai', aiLimiter, (req, res, next) => {
+app.use('/api/ai', protect, aiLimiter, (req, res, next) => {
   if (providersDisabled) return res.status(503).json({ message: 'AI provider disabled' });
   next();
 }, aiRouter);

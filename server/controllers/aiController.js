@@ -29,8 +29,8 @@ export const enhanceProfessionalSummary = async (req, res) => {
 
     const enhancedContent = response.choices[0].message.content;
     return res.status(200).json({ enhancedContent });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -61,8 +61,8 @@ export const enhanceJobDescription = async (req, res) => {
 
     const enhancedContent = response.choices[0].message.content;
     return res.status(200).json({ enhancedContent });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -150,11 +150,15 @@ IMPORTANT: Return actual extracted values only. No type definitions. No default 
 
     const extractedData = response.choices[0].message.content;
     const parsedData = JSON.parse(extractedData);
-    const newResume = await Resume.create({ userId, title, ...parsedData });
+    const fields = ['personal_info', 'professional_summary', 'experience', 'education',
+      'project', 'skills', 'achievements'];
+    const content = Object.fromEntries(fields.filter(key => Object.hasOwn(parsedData, key))
+      .map(key => [key, parsedData[key]]));
+    const newResume = await Resume.create({ ...content, userId, title, public: false });
 
     res.json({ resumeId: newResume._id });
-  } catch (error) {
-    return res.status(400).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -205,9 +209,8 @@ export const generateCoverLetter = async (req, res) => {
 
     // 6. Send back to frontend
     res.json({ coverLetter });
-  } catch (error) {
-    console.error("Cover Letter Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -320,9 +323,8 @@ export const analyzeATS = async (req, res) => {
     const analysis = JSON.parse(analysisText);
 
     res.json({ analysis });
-  } catch (error) {
-    console.error("ATS Analysis Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -371,9 +373,8 @@ export const generateTemplate = async (req, res) => {
       .trim();
 
     res.json({ templateHTML });
-  } catch (error) {
-    console.error("Template Generation Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -466,9 +467,8 @@ export const generateInterviewQuestions = async (req, res) => {
 
     const questions = JSON.parse(responseText);
     res.json({ questions });
-  } catch (error) {
-    console.error("Interview Questions Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -619,9 +619,8 @@ Return ONLY JSON, no extra text.`;
 
     const suggestions = JSON.parse(responseText);
     res.json({ suggestions });
-  } catch (error) {
-    console.error("Bullet Suggestions Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
 
@@ -735,8 +734,7 @@ Important rules:
       resumeId: resume._id,
       extractedData,
     });
-  } catch (error) {
-    console.error("LinkedIn Import Error:", error);
-    res.status(500).json({ message: error.message });
+  } catch {
+    return res.status(502).json({ message: 'Unable to complete AI request' });
   }
 };
