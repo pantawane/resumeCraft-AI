@@ -1,12 +1,9 @@
 import request from 'supertest';
-import mongoose from 'mongoose';
 import app from '../server.js';
 
 let token;
 
-beforeAll(async () => {
-  await mongoose.connect(process.env.MONGODB_URI);
-
+beforeEach(async () => {
   const res = await request(app)
     .post('/api/users/register')
     .send({
@@ -16,26 +13,6 @@ beforeAll(async () => {
     });
 
   token = res.body.token;
-});
-
-afterEach(async () => {
-  const collections = mongoose.connection.collections;
-  for (const key in collections) {
-    await collections[key].deleteMany({});
-  }
-  const res = await request(app)
-    .post('/api/users/register')
-    .send({
-      name: 'Vansh Test',
-      email: 'vansh@test.com',
-      password: 'password123'
-    });
-  token = res.body.token;
-});
-
-afterAll(async () => {
-  await mongoose.connection.dropDatabase();
-  await mongoose.connection.close();
 });
 
 describe('POST /api/resumes/create', () => {
