@@ -1,47 +1,32 @@
-name: Client CI/CD
-
+name: Client checks
 on:
-  push:
-    branches: [main]
   pull_request:
-    branches: [main]
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: client
     steps:
-      - name: ✅ Checkout code
-        uses: actions/checkout@v4
-
-      - name: ✅ Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
           cache-dependency-path: client/package-lock.json
-
-      - name: ✅ Install dependencies
-        working-directory: ./client
-        run: npm install
-
-      - name: ✅ Build React app
-        working-directory: ./client
-        run: npm run build
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run lint -- --max-warnings 0
+      - run: npm run build
         env:
-          VITE_BASE_URL: ${{ secrets.VITE_BASE_URL }}
-
-      - name: ✅ Verify build
-        working-directory: ./client
-        run: |
-          if [ -d "dist" ]; then
-            echo "✅ Build successful!"
-            ls -la dist/
-          else
-            echo "❌ Build failed!"
-            exit 1
-          fi
-
-      # Vercel auto-deploys via GitHub integration  
-      - name: ✅ CI Complete
-        run: echo "✅ Build verified! Vercel will auto-deploy."
+          VITE_BASE_URL: http://127.0.0.1:5000
+      - run: test -s dist/index.html
