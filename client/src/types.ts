@@ -86,17 +86,6 @@ export interface Job {
   status: JobStatus
 }
 
-export interface Analysis {
-  overall_score: number
-  match_score?: number
-  verdict: string
-  sections: Record<string, number>
-  matched_keywords?: string[]
-  missing_keywords?: string[]
-  strengths: string[]
-  improvements: string[]
-}
-
 export type InterviewCategory = 'technical' | 'behavioral' | 'situational' | 'resume_based'
 export type Questions = { candidate_name: string; job_title: string } & Record<InterviewCategory, {
   question: string
