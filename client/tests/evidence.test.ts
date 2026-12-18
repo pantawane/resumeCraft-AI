@@ -51,3 +51,15 @@ test('bullets ending in a section name remain evidence', () => {
   const rows = extractClaims('Experience\n• Led three projects\n• Improved user experience', 'work.pdf')
   assert.deepEqual(rows.map(row => row.text), ['Led three projects', 'Improved user experience'])
 })
+
+test('PDF line wraps retain one summary, skill phrases, parenthetical lists and project attribution', () => {
+  const rows = extractClaims('Summary\nWeb engineer building\naccessible tools.\nTechnical Skills\nTools: Prompt\nEngineering, Testing (Jest, Vitest)\nProjects\nDemo — Web tool GitHub\n• Built React\ninterfaces.\n• Added tests.\nEducation\nDegree', 'sample.pdf')
+  assert.deepEqual(rows.map(r => r.text), ['Web engineer building accessible tools.', 'Prompt Engineering',
+    'Testing (Jest, Vitest)', 'Demo — Web tool GitHub', 'Demo: Built React interfaces.', 'Demo: Added tests.', 'Degree'])
+  assert.ok(rows.every(row => row.status === 'pending'))
+})
+
+test('no automatic assignment to a project after a different unrecognized title', () => {
+  const rows = extractClaims('Projects\nDemo — Web app GitHub\n• Built a form.\nOther — Service\n• Added tests.', 'sample.pdf')
+  assert.equal(rows.at(-1)?.text, 'Added tests.')
+})

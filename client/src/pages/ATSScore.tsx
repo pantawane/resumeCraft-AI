@@ -7,6 +7,7 @@ import { Panel } from '../components/WorkspaceUI'
 import api from '../configs/api'
 import type { ResumeListItem } from '../types'
 import { errorMessage } from '../utils/errorMessage'
+import Optimizer from '../components/Optimizer'
 import './matching.css'
 
 const modes = [
@@ -102,6 +103,7 @@ export default function ATSScore() {
   const [resumes, setResumes] = useState<ResumeListItem[]>()
   const [ids, setIds] = useState<string[]>(job?.selected ? [job.selected] : [])
   const [result, setResult] = useState<Result>()
+  const [optimizing, setOptimizing] = useState(false)
   const [selected, setSelected] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -117,6 +119,7 @@ export default function ATSScore() {
   }, [token])
 
   function reset() {
+    setOptimizing(false)
     setResult(undefined)
     setError('')
     setSelected(0)
@@ -152,6 +155,10 @@ export default function ATSScore() {
       {resumes?.map(row => <option key={row._id} value={row._id} disabled={ids[1-index] === row._id}>{row.title}</option>)}
     </select>
   </label>
+
+  const current = result?.reports[selected]
+  if (optimizing && current) return <Optimizer resumeId={current.id} description={description}
+    close={() => setOptimizing(false)} onSaved={row => setResumes(list => [row, ...(list ?? [])])} />
 
   return <div className="rc-page match-page">
     <div className="rc-heading"><h1>Resume analysis</h1><p>Local estimates based on your saved resume. Employers use their own screening criteria.</p></div>
@@ -194,6 +201,10 @@ export default function ATSScore() {
           <strong>{row.score === null ? 'Unscored' : row.score + '/100'}</strong>
         </button>)}
       </Panel>}
+      {mode !== 'health' && current?.score != null && <div className="rc-actions">
+        <button className="rc-button primary" onClick={() => setOptimizing(true)}>Optimize with evidence</button>
+        <span>Review changes to {current.title} before saving a private copy.</span>
+      </div>}
       <Details item={result.reports[selected]} health={mode === 'health'} />
     </>}
   </div>

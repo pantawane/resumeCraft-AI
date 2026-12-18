@@ -2,7 +2,7 @@
 
 [Live application](https://resume-generator-client.vercel.app/) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Day 1 review](docs/DAY_1.md)
 
-ResumeCraft supports resume editing, public sharing and job tracking. ATS Reports uses a local rules engine and optional MiniLM embeddings. Other AI features still depend on external providers. Local development disables external AI and image uploads by default. Personal retrieval and LaTeX export are planned.
+ResumeCraft supports resume editing, public sharing and job tracking. ATS Reports uses a local rules engine and optional MiniLM embeddings. Other AI features still depend on external providers. Local development disables external AI and image uploads by default. Personal evidence retrieval runs locally. LaTeX export is planned.
 
 ## Local development
 
@@ -25,6 +25,15 @@ Use synthetic accounts. Development generates a fresh JWT signing key on restart
 ## Local ATS Reports
 
 Follow the [matching service setup and scoring guide](matching/README.md) to install the CPU model and start FastAPI on loopback port 8014. Use Resume health, Job match, Rank resumes or Before and after with saved resumes. The estimates do not reproduce employer decisions. The local matcher works with generative providers disabled.
+
+## Day 5 personal evidence optimizer
+
+1. Start the local app and matching service as described above. In Master Profile, import source material, review duplicates and save verified entries.
+2. Use a single technology per Technical skills entry. For project or work bullets use the exact project or employer name, a colon and the statement, for example `Demo App: Built accessible React forms.` The importer groups wrapped lines, recognizes some linked project headings and keeps imported statements pending. Check the statement, numbers and project attribution before verifying. Reimporting does not remove old fragments.
+3. Open ATS Reports, analyze a saved resume against pasted job text and choose **Optimize with evidence**. Review sources and the previous wording. Apply one change or all verified changes. Reject, reconsider or undo choices before saving. A warning appears if the estimated score decreases.
+4. Choose **Save private copy** to create a separate editable resume. Version history reloads an existing saved copy as the starting point. Switching versions or leaving clears unsaved choices. The print action uses the current browser template. Check pagination before submission.
+
+See the [matching guide](matching/README.md) for ranking limits, evidence rules and storage.
 
 ## Day 3 workspace
 
@@ -105,6 +114,7 @@ The React client calls Express through Axios. Express authenticates requests, en
 | POST | `/api/ai/enhance-job-desc` | Yes | Enhance job description |
 | POST | `/api/ai/upload-resume` | Yes | Parse PDF resume with AI |
 | POST | `/api/ai/cover-letter` | Yes | Generate cover letter |
+| POST | `/api/optimizer` | Yes | Local evidence review, rescoring and optional private copy creation |
 | POST | `/api/matching/analyze` | Yes | Local analysis using mode, resumeIds and description |
 | POST | `/api/ai/analyze-ats` | Yes | Legacy provider-backed analysis, separate from local ATS Reports |
 | POST | `/api/ai/generate-template` | Yes | Generate AI resume template |

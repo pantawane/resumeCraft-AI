@@ -32,28 +32,74 @@ function section(line: string) {
   })?.[1]
 }
 
+const bullet = /^[•●▪◦–]\s*/
+const projectTitle = /^(.{1,75}?)\s+[—–]\s+.+(?:GitHub|Live Demo|Source Code|Repository)\s*$/i
+
+function skillList(text: string) {
+  let depth = 0
+  const parts = ['']
+  for (const char of text.replace(/^[^:]{1,45}:\s*/, '')) {
+    if (char === '(') depth++
+    if (char === ')') depth = Math.max(0, depth - 1)
+    if (!depth && /[,;|]/.test(char)) parts.push('')
+    else parts[parts.length - 1] += char
+  }
+  return parts.map(part => part.trim()).filter(Boolean)
+}
+
 export function extractClaims(text: string, source: string): Claim[] {
   const entries: Claim[] = []
   let category: Category = 'Personal details'
+  let pending = ''
+  let project = ''
+  let inBullet = false
   function add(value: string) {
     if (value) entries.push({ text: value, category, sources: [source], status: 'pending' })
   }
-  for (const raw of text.split('\n')) {
-    const line = raw.trim().replace(/^[•●▪◦–]\s*/, '').replace(/\s+/g, ' ')
+  function flush() {
+    if (!pending) return
+    if (category === 'Technical skills') skillList(pending).forEach(add)
+    else if (category === 'Projects' && project && inBullet) add(project + ': ' + pending)
+    else add(pending)
+    pending = ''
+    inBullet = false
+  }
+  for (const raw of text.normalize('NFKC').split('\n')) {
+    const marked = bullet.test(raw.trim())
+    const line = raw.trim().replace(bullet, '').replace(/\s+/g, ' ')
     if (!line) continue
-    const heading = /^[•●▪◦–]/.test(raw.trim()) ? undefined : section(line)
+    const heading = marked ? undefined : section(line)
     if (heading) {
+      flush()
       category = heading
+      project = ''
       continue
     }
-    if (category === 'Technical skills') {
-      line.replace(/^[^:]{1,45}:\s*/, '').split(/[,;|]/).forEach(skill => add(skill.trim()))
-    } else if (category === 'Personal details') {
-      line.split(/\s*\|\s*/).forEach(part => add(part.trim()))
-    } else {
+    const title = category === 'Projects' && !marked && line.match(projectTitle)
+    if (title) {
+      flush()
+      project = title[1].trim()
       add(line)
+      continue
+    }
+    // Keep a wrapped line with its source statement, but never cross section or bullet boundaries.
+    const skillsWrap = category === 'Technical skills' && !/^[^:]{1,45}:/.test(line) &&
+      (/[,;|-]$/.test(pending) || pending.includes('(') && !pending.endsWith(')') || /[,;|]/.test(line))
+    const continued = category === 'Professional summaries' || skillsWrap ||
+      (inBullet && !/[.!?]$/.test(pending) && !/\s[—–]\s/.test(line))
+    if (pending && !marked && continued) {
+      pending += (pending.endsWith('-') ? '' : ' ') + line
+      continue
+    }
+    flush()
+    if (category === 'Personal details') line.split(/\s*\|\s*/).forEach(add)
+    else {
+      if (!marked && category === 'Projects' && /\s[—–]\s/.test(line)) project = ''
+      pending = line
+      inBullet = marked
     }
   }
+  flush()
   return entries
 }
 
