@@ -13,3 +13,8 @@ export function imageExtension({ mimetype, buffer }) {
       buffer.toString('ascii', 8, 12) === 'WEBP') return 'webp';
   return null;
 }
+
+export function profileTransformation(removeBackground) {
+  const enabled = ['true', 'yes'].includes(String(removeBackground));
+  return 'w-300,h-300,fo-face,z-0.75' + (enabled ? ',e-bgremove' : '');
+}

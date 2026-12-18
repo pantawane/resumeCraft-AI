@@ -1,7 +1,7 @@
 import { toFile } from '@imagekit/nodejs';
 import { isObjectIdOrHexString } from 'mongoose';
 import imagekit from '../configs/imagekit.js';
-import { imageExtension } from '../configs/multer.js';
+import { imageExtension, profileTransformation } from '../configs/multer.js';
 import { providersDisabled } from '../configs/runtime.js';
 import Resume from '../models/Resume.js';
 
@@ -79,7 +79,7 @@ export async function updateResume(req, res) {
         fileName,
         folder: 'user-resumes',
         transformation: {
-          pre: 'w-300,h-300,fo-face,z-0.75' + (String(removeBackground) === 'true' ? ',e-bgremove' : '')
+          pre: profileTransformation(removeBackground)
         }
       });
       changes.personal_info.image = upload.url;

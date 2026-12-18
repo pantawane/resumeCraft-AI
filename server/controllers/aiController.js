@@ -1,3 +1,4 @@
+import { linkedInFields } from './linkedInFields.js';
 import Resume from "../models/Resume.js";
 import ai from "../configs/ai.js";
 
@@ -635,7 +636,9 @@ export const importLinkedIn = async (req, res) => {
 
     const prompt = `You are an expert resume parser specializing in LinkedIn profiles.
     
-Extract ALL information from this LinkedIn PDF export and return a structured JSON.
+Extract information from this LinkedIn PDF export and return structured JSON.
+Use YYYY-MM for known months, YYYY for year-only dates and Present for current roles.
+Do not invent missing months or dates.
 
 LINKEDIN PDF CONTENT:
 ${pdfText}
@@ -699,34 +702,12 @@ Important rules:
 
     const extractedData = JSON.parse(responseText);
 
-    // Save as new resume in database
-    const Resume = (await import("../models/Resume.js")).default;
-
-    // Fix: Convert description array to string if AI returns array
-    const fixedExperience = extractedData.experience.map((exp) => ({
-      ...exp,
-      description: Array.isArray(exp.description)
-        ? exp.description.join("\n") // join array into string
-        : exp.description || "",
-    }));
-
-    // Fix: Same for projects
-    const fixedProjects = extractedData.project.map((proj) => ({
-      ...proj,
-      description: Array.isArray(proj.description)
-        ? proj.description.join("\n")
-        : proj.description || "",
-    }));
-
+    const fields = linkedInFields(extractedData);
+    const name = fields.personal_info.full_name;
     const resume = await Resume.create({
+      ...fields,
       userId: req.userId,
-      title: title || `${extractedData.personal_info.name}'s LinkedIn Resume`,
-      personal_info: extractedData.personal_info,
-      professional_summary: extractedData.professional_summary,
-      experience: fixedExperience,
-      education: extractedData.education,
-      skills: extractedData.skills,
-      project: fixedProjects,
+      title: title || (name ? name + "'s LinkedIn Resume" : "LinkedIn Resume"),
     });
 
     res.json({

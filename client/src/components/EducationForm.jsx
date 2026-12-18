@@ -77,7 +77,7 @@ const EducationForm = ({ data, onChange }) => {
                              type="text"  className='px-3 py-2 text-sm' placeholder='Field of Study'/>
 
                              <input value={education.graduation_date || ""} onChange={(e)=>updateEducation(index, "graduation_date", e.target.value)}
-                             type="month"  className='px-3 py-2 text-sm '/>                            
+                             type={education.graduation_date && !/^\d{4}-\d{2}$/.test(education.graduation_date) ? "text" : "month"}  className='px-3 py-2 text-sm '/>
                         </div>
 
                             <input value={education.gpa || ""} onChange={(e)=>updateEducation(index, "gpa", e.target.value)}

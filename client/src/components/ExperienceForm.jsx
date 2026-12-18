@@ -13,7 +13,7 @@ const ExperienceForm = ({ data, onChange }) => {
         const newExperience = {
             company: "",
             position: "",
-            start_data: "",
+            start_date: "",
             end_date: "",
             description: "",
             is_current: false
@@ -99,11 +99,11 @@ const ExperienceForm = ({ data, onChange }) => {
                              type="text" placeholder='Job Title' className='px-3 py-2
                             text-sm rounded-lg'/>
 
-                            <input value={experience.start_date || ""} onChange={(e)=>updatedExperience(index, "position", e.target.value)}
-                             type="month"  className='px-3 py-2 text-sm rounded-lg'/>
+                            <input value={experience.start_date || ""} onChange={(e)=>updatedExperience(index, "start_date", e.target.value)}
+                             type={experience.start_date && !/^\d{4}-\d{2}$/.test(experience.start_date) ? "text" : "month"}  className='px-3 py-2 text-sm rounded-lg'/>
 
                              <input value={experience.end_date || ""} onChange={(e)=>updatedExperience(index, "end_date", e.target.value)}
-                             type="month" disabled={experience.is_current}  className='px-3 py-2 text-sm rounded-lg disabled:bg-gray-100'/>                            
+                             type={experience.end_date && !/^\d{4}-\d{2}$/.test(experience.end_date) ? "text" : "month"} disabled={experience.is_current}  className='px-3 py-2 text-sm rounded-lg disabled:bg-gray-100'/>
                         </div>
 
                         <label className='flex items-center gap-2'>
