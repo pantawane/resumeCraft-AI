@@ -20,7 +20,9 @@
       "v2/quality-checks": false,
       "v2/typescript-server": false,
       "v2/typescript-client": false,
-      "v2/typescript-regression": false
+      "v2/typescript-regression": false,
+      "v2/profile-api": false,
+      "v2/profile-workspace": false
     }
   }
 }

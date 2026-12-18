@@ -55,6 +55,13 @@ The React client calls Express through Axios. Express authenticates requests, en
 
 ## 📡 API Reference
 
+### Master Profile
+
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | /api/profile | Yes | Return the account's claims and revision, initially empty at revision zero |
+| PUT | /api/profile | Yes | Replace up to 2,000 claims at the current revision. Return HTTP 400 for invalid data or duplicate entries and 409 for a stale revision |
+
 ### Authentication
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
