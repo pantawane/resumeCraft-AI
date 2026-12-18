@@ -11,6 +11,7 @@ import InterviewPrep from "./pages/InterviewPrep";
 import BulletSuggestions from "./pages/BulletSuggestions";
 import LinkedInImport from "./pages/LinkedInImport";
 import JobTracker from "./pages/JobTracker";
+import MasterProfile from './pages/MasterProfile'
 import Dashboard from './pages/Dashboard'
 import ResumeBuilder from './pages/ResumeBuilder'
 import Preview from './pages/Preview'
@@ -51,6 +52,10 @@ const App = () => {
 
         <Route path='app' element={<Layout />}>
         <Route index element={<Dashboard />} />
+        <Route path="new" element={<Dashboard />} />
+        <Route path="profile" element={<MasterProfile />} />
+        <Route path="resumes" element={<Dashboard />} />
+        <Route path="editor" element={<Dashboard />} />
         <Route path='builder/:resumeId' element={<ResumeBuilder />} />
         <Route path="cover-letter" element={<CoverLetter />} />
         <Route path="ats-score" element={<ATSScore />} />

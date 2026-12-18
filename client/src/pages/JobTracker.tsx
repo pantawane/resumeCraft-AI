@@ -1,3 +1,4 @@
+import { useWorkspace } from '../app/workspace'
 import type { Job, JobStatus } from '../types'
 import { errorMessage } from '../utils/errorMessage'
 import { useState, useEffect } from "react";
@@ -26,8 +27,11 @@ const JobTracker = () => {
   const { token } = useSelector((state) => state.auth);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState(emptyForm);
+  const { job, setJob } = useWorkspace()
+  const link = job && !job.selected ? job.prompt : ''
+  useEffect(() => { if (job) setJob(undefined) }, [job, setJob])
+  const [showForm, setShowForm] = useState(Boolean(link));
+  const [formData, setFormData] = useState({ ...emptyForm, jobUrl: link });
   const [editJob, setEditJob] = useState<Job | null>(null);
   const [expandedJob, setExpandedJob] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);

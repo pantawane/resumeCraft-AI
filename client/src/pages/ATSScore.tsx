@@ -1,3 +1,4 @@
+import { useWorkspace } from '../app/workspace'
 import type { Analysis, Resume, ResumeListItem } from '../types'
 import { errorMessage } from '../utils/errorMessage'
 import { useState, useEffect } from "react";
@@ -7,14 +8,17 @@ import { useSelector } from '../app/hooks';
 import api from "../configs/api";
 
 const ATSScore = () => {
+  const { job: state, setJob } = useWorkspace()
+  const draft = state?.selected
+  useEffect(() => { if (state) setJob(undefined) }, [state, setJob])
   const { token } = useSelector((state) => state.auth);
   const [allResumes, setAllResumes] = useState<ResumeListItem[]>([]);
-  const [selectedResumeId, setSelectedResumeId] = useState("");
-  const [jobDescription, setJobDescription] = useState("");
+  const [selectedResumeId, setSelectedResumeId] = useState<string>(draft ? state.selected : "");
+  const [jobDescription, setJobDescription] = useState<string>(draft ? state.prompt : "");
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingResumes, setLoadingResumes] = useState(true);
-  const [mode, setMode] = useState("basic"); // "basic" or "match"
+  const [mode, setMode] = useState(draft ? "match" : "basic"); // "basic" or "match"
 
   // Load user resumes when component mounts
   useEffect(() => {
@@ -104,7 +108,7 @@ const ATSScore = () => {
             🎯 ATS Score Analyzer
           </h1>
           <p className="text-gray-500">
-            Check how well your resume performs against ATS systems used by top companies.
+            An AI estimate for personal review. Employers may use different screening criteria.
           </p>
         </div>
 

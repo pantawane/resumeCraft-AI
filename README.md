@@ -22,12 +22,27 @@ Open [the local client](http://127.0.0.1:5173). The API listens on 127.0.0.1 por
 
 Use synthetic accounts. Development generates a fresh JWT signing key on restart unless you supply a dedicated local JWT_SECRET. Leave NODE_ENV unset for local use. The API rejects alternate development database URLs.
 
+## Day 3 workspace
+
+[Desktop overview](docs/workspace/overview.png) · [Mobile dark mode](docs/workspace/phone.png) · [Master Profile](docs/workspace/profile.png)
+
+Screenshots use synthetic data.
+
+Open /app after signing in. Use Ctrl+K or Cmd+K to search resume titles. Settings saves the theme and compact navigation on this browser. Dashboard totals come from saved records. Interview and offer counts reflect current job status.
+
+- **New application** sends a resume selection and pasted job text to the existing ATS form for review. Pasting a job URL instead opens a job tracker draft. No external page is fetched. Save the job explicitly.
+- **My Resumes** creates, uploads, renames and deletes resumes. Select a title to open the editor. Upload Existing requires an AI provider.
+- **Master Profile** reads text PDFs locally. Extract archives first and select up to 30 PDFs per batch, at most 8 MB and 10 pages each. Short or unreadable documents are skipped. Scanned PDFs need OCR before import.
+- **Review** groups matching text within the same section after normalizing case and whitespace. It retains source names and existing review decisions. Conflicts are heuristic flags for competing contact values or similar statements with different numbers. Check fragmented lines and section assignments manually. Verification is your decision, not an independent fact check.
+- **Save profile** sends entries, filenames and review states to the account API. No PDF bytes are stored by this workflow. Unsaved edits stay in memory during workspace navigation. Leaving the profile cancels an unfinished import. A pending save keeps the profile locked until the request finishes. Save before reloading or leaving. Profiles do not yet feed the ATS or AI prompts.
+
 ## Frontend TypeScript checks
 
 The React entry point is `client/src/main.tsx`. Shared types live in `client/src/types.ts` and typed Redux hooks live in `client/src/app/hooks.ts`. The build checks types before bundling.
 
     npm.cmd run type-check --prefix client
     npm.cmd run lint --prefix client
+    npm.cmd test --prefix client
     npm.cmd run build --prefix client
 
 Use a disposable local database and synthetic accounts for browser checks. With providers disabled, authenticated AI requests should return HTTP 503. The API returns HTTP 502 when a provider supplies an invalid ATS, interview or bullet report.
