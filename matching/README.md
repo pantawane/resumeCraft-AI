@@ -1,0 +1,58 @@
+# Local resume matching
+
+The React ATS Reports page calls Express at `POST /api/matching/analyze`. Express authenticates the account, loads only owned resume IDs and sends a reduced payload to FastAPI on 127.0.0.1 port 8014. The service uses the UTC month supplied by Express to count employment marked as current. It requires no generative API credentials.
+
+## Start on Windows
+
+Use Python 3.12 and the normal local client, API and MongoDB setup from the root README. In another PowerShell window, starting at the repository root, run the following once.
+
+    Set-Location matching
+    python -m venv .venv
+    .venv/Scripts/python.exe -m pip install --only-binary=:all: -r requirements.txt
+    .venv/Scripts/python.exe model_files.py
+
+The model installer verifies SHA-256 checksums for a pinned [all-MiniLM-L6-v2 revision](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41). It reads the existing local Hugging Face cache first. Missing artifacts download from the official repository. The virtual environment and downloaded model stay outside Git.
+
+From the matching directory, run the service for each local session.
+
+    .venv/Scripts/python.exe -m uvicorn app:app --host 127.0.0.1 --port 8014 --no-access-log
+
+Use Ctrl+C to stop it. Restart after installing the model. A missing or checksum-mismatched model disables semantic scoring and the report explains the omitted weight. An unavailable service yields HTTP 503. Do not expose this Python service publicly. Its custom header is a browser request guard, not authentication. Only run trusted local processes. A hosted deployment needs its own authenticated service integration. Hosted Express requests currently return 503.
+
+## Review a resume
+
+Open ATS Reports while signed in. Use saved resume versions in My Resumes.
+
+- **Resume health** checks name, contact method, skills, education, experience or projects, and summary. Each contributes one of six checks. It cannot assess visual PDF layout, reading order, or employer parseability.
+- **Job match** compares one saved resume with pasted English job text. Unsupported, extremely short or link-only descriptions can produce an unscored report. Review extracted requirements before acting on a result.
+- **Rank resumes** compares 2–25 selected resumes. Equal scores sort by title and ID. Unscored resumes appear last. Review eligibility independently.
+- **Before and after** preserves the selected order and reports the second score minus the first. It does not change either resume or create an optimized version.
+
+## Scoring version 1.1
+
+| Factor | Base weight | Calculation |
+|---|---:|---|
+| Required skills | 30 | Fraction of recognized targets found in summary, skills or work evidence |
+| Applied experience and projects | 25 | Fraction supported by work or project entries. Preferred terms are used if there are no required terms |
+| Responsibility alignment | 15 | Mean best cosine similarity between each duty and the available work or project examples, clipped to 0–1 |
+| Preferred skills | 10 | Fraction of optional terms supported |
+| Seniority | 10 | Lowest documented fraction of stated minimum years, capped at 100%. Overlapping calendar months count once per requirement |
+| Education | 5 | Recognized level compared with the stated degree level. Check subject and completion manually |
+| Structured resume quality | 5 | Resume health percentage |
+
+Each active factor is scored from 0 to 100. Divide the sum of weighted factor scores by the active weights. Absent qualifications or unavailable inputs are marked unscored where appropriate. Missing skill evidence counts against coverage. A stated minimum with no documented months earns zero seniority credit and prompts review. Unknown degree levels trigger review. Active weights can differ across resumes, so compare the breakdowns. The 75-point application guidance threshold is an initial heuristic. No score estimates an acceptance probability.
+
+Aliases and English section patterns are in skills.py and job.py. Adjacent alternatives such as “Python or Java” count once. Skill matches do not certify proficiency. Ambiguous requirements, abbreviations and company background can affect extraction. The service checks up to 12 responsibilities and 50 evidence entries per resume. Embeddings use a CPU quantized ONNX model with 256-token truncation, mean pooling and normalization. It caches repeated inputs within one request only. A role that mentions a skill may overstate the months spent using it. Dates missing a month are left out. Always check employment dates, student status, degree requirements and deadlines against the original posting.
+
+The service does not fetch URLs, send content to generative providers or persist reports. The proxy omits direct contact fields, account identifiers and photos, but pasted text, titles and experience can still contain personal data. The legacy AI analysis route remains separate for compatibility.
+
+See [calibration results and limitations](CALIBRATION.md) for the employer examples.
+
+## Verification
+
+From the matching directory run:
+
+    .venv/Scripts/python.exe -m unittest -v
+    .venv/Scripts/python.exe benchmark.py
+
+The model-dependent test skips when artifacts are absent. The benchmark requires the model. Its 23 short synthetic resumes measure engine time only. The role scenarios are representative fixtures derived from job summaries, not validated employer outcomes. Run the Express and client suites from the repository root as documented in the main README.

@@ -10,6 +10,7 @@ import protect from './middleware/authMiddleware.js';
 import userRouter from "./routes/userRoutes.js";
 import resumeRouter from "./routes/resumeRoutes.js";
 import aiRouter from "./routes/aiRoutes.js";
+import matchingRouter from './routes/matchingRoutes.js';
 import profileRouter from './routes/profileRoutes.js';
 import jobRouter from "./routes/jobRoutes.js";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
@@ -73,6 +74,7 @@ app.use('/api/ai', protect, aiLimiter, (req, res, next) => {
 }, aiRouter);
 app.use("/api/jobs", jobRouter);
 app.use('/api/profile', protect, profileRouter);
+app.use('/api/matching', protect, matchingRouter);
 
 // ✅ 404 handler
 app.use(notFound);

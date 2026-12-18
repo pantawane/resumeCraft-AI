@@ -1,0 +1,26 @@
+name: Local matching checks
+on:
+  pull_request:
+    paths:
+      - "matching/**"
+      - ".github/workflows/matching-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: matching
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --only-binary=:all: -r requirements.txt
+      - run: python -m unittest -v

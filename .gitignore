@@ -14,3 +14,9 @@ coverage/
 
 .test-build/
 *.tsbuildinfo
+
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+matching/models/

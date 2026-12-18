@@ -4,7 +4,7 @@ The workflows only run checks. Vercel Git integrations can still deploy independ
 
 ## Review without a deployment
 
-Both application roots exclude develop, v2/development-setup, v2/security-and-imports, v2/quality-checks, v2/typescript-server, v2/typescript-client, v2/typescript-regression, v2/profile-api and v2/profile-workspace from automatic Vercel Git deployments. Confirm both files contain the exclusions at the exact head being published. A renamed branch or manual deployment is outside this safeguard. Never publish an unguarded copy while environments share credentials.
+Both application roots exclude develop, v2/development-setup, v2/security-and-imports, v2/quality-checks, v2/typescript-server, v2/typescript-client, v2/typescript-regression, v2/profile-api, v2/profile-workspace, v2/matching-engine and v2/local-matching from automatic Vercel Git deployments. Confirm both files contain the exclusions at the exact head being published. A renamed branch or manual deployment is outside this safeguard. Never publish an unguarded copy while environments share credentials.
 
 ## Before enabling any preview or production release
 
@@ -13,6 +13,8 @@ Both application roots exclude develop, v2/development-setup, v2/security-and-im
 - [ ] Set PREVIEW_MONGODB_URI and PREVIEW_JWT_SECRET on the preview server only. Set PREVIEW_API_URL on the preview client only. Check normalized hosts and database identities manually. The code detects identical strings, not equivalent aliases.
 - [ ] Set CLIENT_ORIGIN on the server to the exact frontend origin without a trailing slash. Verify Vercel system variables, VERCEL_ENV=preview and NODE_ENV=production on the preview server.
 - [ ] Review branch protections, preview access controls and sensitive files. Keep production secrets out of previews and CI.
+
+- [ ] Keep the local matcher on loopback. Before hosted release, provide a private authenticated matching service and verify hosted report availability or hide that workflow.
 
 ## Before merging to main
 
