@@ -1,312 +1,200 @@
+import { useEffect, useState } from 'react'
+import { ArrowRight, Check, ChevronRight, CircleAlert, FileSearch, Scale, ListOrdered, Activity } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useWorkspace } from '../app/workspace'
-import type { Analysis, Resume, ResumeListItem } from '../types'
+import { useSelector } from '../app/hooks'
+import { Panel } from '../components/WorkspaceUI'
+import api from '../configs/api'
+import type { ResumeListItem } from '../types'
 import { errorMessage } from '../utils/errorMessage'
-import { useState, useEffect } from "react";
+import './matching.css'
 
-import { toast } from "react-hot-toast";
-import { useSelector } from '../app/hooks';
-import api from "../configs/api";
+const modes = [
+  ['health', 'Resume health', Activity],
+  ['match', 'Job match', FileSearch],
+  ['rank', 'Rank resumes', ListOrdered],
+  ['compare', 'Before and after', Scale],
+] as const
+type Mode = typeof modes[number][0]
 
-const ATSScore = () => {
-  const { job: state, setJob } = useWorkspace()
-  const draft = state?.selected
-  useEffect(() => { if (state) setJob(undefined) }, [state, setJob])
-  const { token } = useSelector((state) => state.auth);
-  const [allResumes, setAllResumes] = useState<ResumeListItem[]>([]);
-  const [selectedResumeId, setSelectedResumeId] = useState<string>(draft ? state.selected : "");
-  const [jobDescription, setJobDescription] = useState<string>(draft ? state.prompt : "");
-  const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [loadingResumes, setLoadingResumes] = useState(true);
-  const [mode, setMode] = useState(draft ? "match" : "basic"); // "basic" or "match"
+interface Report {
+  id: string
+  title: string
+  score: number | null
+  quality: number
+  reason: string
+  recommendation: string
+  matched: string[]
+  missing: string[]
+  preferredMatched: string[]
+  preferredMissing: string[]
+  advice: string[]
+  eligibility: string[]
+  factors: { label: string; score: number | null; reason: string; weight: number }[]
+  evidence: { text: string; skills: string[] }[]
+  responsibilities: { task: string; text: string; similarity: number }[]
+}
 
-  // Load user resumes when component mounts
-  useEffect(() => {
-    if (!token) return;
-    const loadResumes = async () => {
-      try {
-        const { data } = await api.get<{ resumes: ResumeListItem[] }>("/api/users/resumes", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        setAllResumes(data.resumes);
-      } catch {
-        toast.error("Failed to load resumes");
-      } finally {
-        setLoadingResumes(false);
-      }
-    };
-    loadResumes();
-  }, [token]);
+interface Result {
+  mode: Mode
+  asOf: string
+  version: string
+  model: string
+  delta: number | null
+  reports: Report[]
+  warnings: string[]
+  tasks: string[]
+}
 
-  const handleAnalyze = async () => {
-    if (!selectedResumeId) {
-      toast.error("Please select a resume first");
-      return;
-    }
-    if (mode === "match" && !jobDescription.trim()) {
-      toast.error("Please paste a job description");
-      return;
-    }
+function Tags({ label, items, missing = false }: { label: string; items: string[]; missing?: boolean }) {
+  if (!items.length) return null
+  return <div className="match-tags"><strong>{label}</strong>
+    {items.map(item => <span key={item} className={'rc-pill ' + (missing ? 'gap' : 'offer')}>{item}</span>)}
+  </div>
+}
 
-    try {
-      setLoading(true);
-      setAnalysis(null);
-
-      // First get the full resume data
-      const { data: resumeData } = await api.get<{ resume: Resume }>(
-        `/api/resumes/get/${selectedResumeId}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      // Send to ATS analyzer
-      const { data } = await api.post<{ analysis: Analysis }>(
-        `/api/ai/analyze-ats`,
-        {
-          resumeData: resumeData.resume,
-          jobDescription: mode === "match" ? jobDescription : null,
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      setAnalysis(data.analysis);
-      toast.success("Analysis complete!");
-    } catch (error) {
-      toast.error(errorMessage(error, "Analysis failed"));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Score color helper
-  const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-green-600";
-    if (score >= 60) return "text-yellow-600";
-    return "text-red-500";
-  };
-
-  // Score background color
-  const getScoreBg = (score: number) => {
-    if (score >= 80) return "bg-green-100 border-green-200";
-    if (score >= 60) return "bg-yellow-100 border-yellow-200";
-    return "bg-red-100 border-red-200";
-  };
-
-  // Progress bar color
-  const getBarColor = (score: number) => {
-    if (score >= 80) return "bg-green-500";
-    if (score >= 60) return "bg-yellow-500";
-    return "bg-red-500";
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-50 p-6">
-      <div className="max-w-4xl mx-auto">
-
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">
-            🎯 ATS Score Analyzer
-          </h1>
-          <p className="text-gray-500">
-            An AI estimate for personal review. Employers may use different screening criteria.
-          </p>
-        </div>
-
-        {/* Mode Selector */}
-        <div className="flex gap-3 mb-6">
-          <button
-            onClick={() => setMode("basic")}
-            className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${
-              mode === "basic"
-                ? "bg-green-500 text-white shadow-md"
-                : "bg-white border text-gray-600 hover:border-green-400"
-            }`}
-          >
-            📊 Basic ATS Score
-          </button>
-          <button
-            onClick={() => setMode("match")}
-            className={`px-5 py-2.5 rounded-xl font-medium text-sm transition-all ${
-              mode === "match"
-                ? "bg-green-500 text-white shadow-md"
-                : "bg-white border text-gray-600 hover:border-green-400"
-            }`}
-          >
-            🎯 Job Match Score
-          </button>
-        </div>
-
-        {/* Input Section */}
-        <div className="bg-white rounded-2xl border shadow-sm p-6 mb-6">
-
-          {/* Resume Selector */}
-          <div className="mb-4">
-            <label className="text-sm font-medium text-gray-700 block mb-2">
-              Select Your Resume
-            </label>
-            <select disabled={loadingResumes}
-              value={selectedResumeId}
-              onChange={(e) => setSelectedResumeId(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400"
-            >
-              <option value="">-- Choose a resume --</option>
-              {allResumes.map((resume) => (
-                <option key={resume._id} value={resume._id}>
-                  {resume.title}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Job Description - only show in match mode */}
-          {mode === "match" && (
-            <div className="mb-4">
-              <label className="text-sm font-medium text-gray-700 block mb-2">
-                Paste Job Description
-              </label>
-              <textarea
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Paste the full job description here..."
-                rows={6}
-                className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-400 resize-none"
-              />
-            </div>
-          )}
-
-          {/* Analyze Button */}
-          <button
-            onClick={handleAnalyze}
-            disabled={loading}
-            className="w-full bg-green-500 hover:bg-green-600 disabled:bg-green-300 text-white rounded-xl py-3 font-medium flex items-center justify-center gap-2 transition-all active:scale-95"
-          >
-            {loading ? (
-              <>
-                <div className="size-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                Analyzing your resume...
-              </>
-            ) : (
-              <>🔍 Analyze Resume</>
-            )}
-          </button>
-        </div>
-
-        {/* Results Section */}
-        {analysis && (
-          <div className="space-y-6">
-
-            {/* Overall Score Card */}
-            <div className={`rounded-2xl border p-6 text-center ${getScoreBg(analysis.overall_score)}`}>
-              <p className="text-gray-600 mb-2 font-medium">Overall ATS Score</p>
-              <p className={`text-7xl font-bold ${getScoreColor(analysis.overall_score)}`}>
-                {analysis.overall_score}
-                <span className="text-3xl">/100</span>
-              </p>
-              {analysis.match_score != null && (
-                <p className="mt-3 text-gray-600">
-                  Job Match Score:
-                  <span className={`font-bold ml-1 ${getScoreColor(analysis.match_score)}`}>
-                    {analysis.match_score}%
-                  </span>
-                </p>
-              )}
-              <p className="mt-3 text-gray-700 font-medium italic">
-                "{analysis.verdict}"
-              </p>
-            </div>
-
-            {/* Section Scores */}
-            <div className="bg-white rounded-2xl border shadow-sm p-6">
-              <h3 className="font-semibold text-gray-800 mb-4">
-                📋 Section Breakdown
-              </h3>
-              <div className="space-y-4">
-                {Object.entries(analysis.sections).map(([key, score]) => (
-                  <div key={key}>
-                    <div className="flex justify-between mb-1">
-                      <span className="text-sm text-gray-600 capitalize">
-                        {key.replace(/_/g, " ")}
-                      </span>
-                      <span className={`text-sm font-bold ${getScoreColor(score)}`}>
-                        {score}/100
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-100 rounded-full h-2.5">
-                      <div
-                        className={`h-2.5 rounded-full transition-all duration-700 ${getBarColor(score)}`}
-                        style={{ width: `${score}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Keywords - only in match mode */}
-            {analysis.matched_keywords && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white rounded-2xl border shadow-sm p-6">
-                  <h3 className="font-semibold text-green-700 mb-3">
-                    ✅ Matched Keywords
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {analysis.matched_keywords.map((kw, i) => (
-                      <span key={i} className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">
-                        {kw}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="bg-white rounded-2xl border shadow-sm p-6">
-                  <h3 className="font-semibold text-red-600 mb-3">
-                    ❌ Missing Keywords
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {analysis.missing_keywords?.map((kw, i) => (
-                      <span key={i} className="px-3 py-1 bg-red-100 text-red-600 rounded-full text-xs font-medium">
-                        {kw}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Strengths & Improvements */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-white rounded-2xl border shadow-sm p-6">
-                <h3 className="font-semibold text-gray-800 mb-3">
-                  💪 Strengths
-                </h3>
-                <ul className="space-y-2">
-                  {analysis.strengths.map((s, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
-                      <span className="text-green-500 mt-0.5">✓</span>
-                      {s}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div className="bg-white rounded-2xl border shadow-sm p-6">
-                <h3 className="font-semibold text-gray-800 mb-3">
-                  🔧 Improvements
-                </h3>
-                <ul className="space-y-2">
-                  {analysis.improvements.map((imp, i) => (
-                    <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
-                      <span className="text-orange-500 mt-0.5">→</span>
-                      {imp}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-          </div>
-        )}
+function Details({ item, health }: { item: Report; health: boolean }) {
+  const active = item.factors.reduce((total, factor) => total + (factor.score === null ? 0 : factor.weight), 0)
+  return <Panel title={item.title} action={<Link className="rc-link" to={'/app/builder/' + item.id}>Edit resume <ChevronRight /></Link>}>
+    <div className="match-details">
+      <div className="match-total">
+        <strong>{item.score === null ? '—' : item.score + '/100'}</strong>
+        <div><p>{health ? 'Structured resume health' : 'Estimated ResumeCraft match'}</p><h2>{item.recommendation}</h2></div>
       </div>
+      {item.reason && <p role="status">{item.reason}</p>}
+      {item.eligibility.length > 0 && <section className="match-warning">
+        <strong><CircleAlert size={16} /> Eligibility checks</strong>
+        <ul>{item.eligibility.map((line, i) => <li key={i}>{line}</li>)}</ul>
+      </section>}
+      {!!active && <>
+        <div><h2>Score breakdown</h2><p>{health ? 'Each structured field has equal weight.' :
+          'Each row shows its score and base weight. Unavailable categories are omitted. Active weights total ' + active + ' out of 100.'}</p></div>
+        {item.factors.map(factor => <div key={factor.label} className="match-factor">
+          <div className="rc-between"><strong>{factor.label}</strong>
+            <span>{factor.score === null ? 'Not scored' : factor.score + '/100'}{!health && ' · ' + factor.weight + '%'}</span>
+          </div>
+          {factor.score !== null && <progress aria-label={factor.label} value={factor.score} max={100} />}
+          <p>{factor.reason}</p>
+        </div>)}
+        <p>Quality checks use saved fields. PDF layout and reading order are untested.</p>
+        <Tags label="Required · found" items={item.matched} />
+        <Tags label="Required · evidence missing" items={item.missing} missing />
+        <Tags label="Preferred · found" items={item.preferredMatched} />
+        <Tags label="Preferred · evidence missing" items={item.preferredMissing} missing />
+        {item.evidence.length > 0 && <section><h2>Projects and work evidence</h2>
+          {item.evidence.map((row, i) => <article key={i}><strong>{row.skills.join(' · ')}</strong><p>{row.text}</p></article>)}
+        </section>}
+        {item.responsibilities.length > 0 && <section><h2>Responsibility alignment</h2>
+          {item.responsibilities.map((row, i) => <article key={i}><strong>{row.task}</strong>
+            <p>Closest example · {row.similarity.toFixed(3)} cosine similarity</p>{row.text}</article>)}
+        </section>}
+        {item.advice.length > 0 && <section><h2>Suggested next steps</h2><ul>{item.advice.map(line => <li key={line}>{line}</li>)}</ul></section>}
+      </>}
     </div>
-  );
-};
+  </Panel>
+}
 
-export default ATSScore;
+export default function ATSScore() {
+  const { job, setJob } = useWorkspace()
+  const { token } = useSelector(state => state.auth)
+  const [mode, setMode] = useState<Mode>(job?.selected ? 'match' : 'health')
+  const [description, setDescription] = useState(job?.prompt ?? '')
+  const [resumes, setResumes] = useState<ResumeListItem[]>()
+  const [ids, setIds] = useState<string[]>(job?.selected ? [job.selected] : [])
+  const [result, setResult] = useState<Result>()
+  const [selected, setSelected] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => { if (job) setJob(undefined) }, [job, setJob])
+  useEffect(() => {
+    const controller = new AbortController()
+    api.get<{ resumes: ResumeListItem[] }>('/api/users/resumes', {
+      headers: { Authorization: 'Bearer ' + token }, signal: controller.signal,
+    }).then(({ data }) => setResumes(data.resumes)).catch(err => {
+      if (!controller.signal.aborted) setError(errorMessage(err))
+    })
+    return () => controller.abort()
+  }, [token])
+
+  function reset() {
+    setResult(undefined)
+    setError('')
+    setSelected(0)
+  }
+
+  async function analyze() {
+    reset()
+    if (!ids[0] || (mode === 'compare' && !ids[1]) || (mode === 'rank' && ids.length < 2)) {
+      return setError(mode === 'rank' || mode === 'compare' ? 'Select at least two distinct resumes.' : 'Select a resume.')
+    }
+    if (mode !== 'health' && !description.trim()) return setError('Paste the job description to continue.')
+    setLoading(true)
+    try {
+      const { data } = await api.post<Result>('/api/matching/analyze', {
+        mode, resumeIds: ids, description: mode === 'health' ? '' : description,
+      }, { headers: { Authorization: 'Bearer ' + token }, timeout: 65000 })
+      setResult(data)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const picker = (index: number, label: string) => <label>{label}
+    <select value={ids[index] ?? ''} onChange={event => {
+      reset()
+      const next = [...ids]
+      next[index] = event.target.value
+      setIds(next)
+    }}>
+      <option value="">Choose a resume</option>
+      {resumes?.map(row => <option key={row._id} value={row._id} disabled={ids[1-index] === row._id}>{row.title}</option>)}
+    </select>
+  </label>
+
+  return <div className="rc-page match-page">
+    <div className="rc-heading"><h1>Resume analysis</h1><p>Local estimates based on your saved resume. Employers use their own screening criteria.</p></div>
+    {error && <div role="alert" className="match-warning">{error}</div>}
+    {!resumes ? !error && <p role="status">Loading resumes…</p> : !resumes.length ?
+      <Link to="/app/resumes" className="rc-button">Create a resume to get started</Link> :
+      <fieldset className="rc-panel match-controls" disabled={loading}>
+        <div className="rc-actions">{modes.map(([id, label, Icon]) => <button key={id} className="rc-button"
+          aria-pressed={mode === id} onClick={() => {
+            if (mode === id) return
+            reset()
+            setMode(id)
+            setIds(id === 'rank' ? resumes.slice(0,25).map(row => row._id) : ids.slice(0,1))
+          }}><Icon />{label}</button>)}</div>
+        {mode === 'rank' ? <div>
+          <div className="rc-between"><strong>Selected {ids.length} of 25 maximum</strong>
+            <button className="rc-link" onClick={() => { reset(); setIds(ids.length ? [] : resumes.slice(0,25).map(row => row._id)) }}>{ids.length ? 'Clear selection' : 'Select first 25'}</button>
+          </div>
+          <div className="match-list">{resumes.map(row => <label key={row._id}>
+            <input type="checkbox" checked={ids.includes(row._id)} disabled={ids.length === 25 && !ids.includes(row._id)}
+              onChange={e => { reset(); setIds(e.target.checked ? [...ids,row._id] : ids.filter(id => id !== row._id)) }} /> {row.title}
+          </label>)}</div>
+        </div> : <div className="match-pickers">{picker(0, mode === 'compare' ? 'Before' : 'Resume')}{mode === 'compare' && picker(1, 'After')}</div>}
+        {mode === 'compare' && <button type="button" className="rc-link" disabled={!ids[0] || !ids[1]}
+          onClick={() => { reset(); setIds([ids[1], ids[0]]) }}>Swap versions</button>}
+        {mode !== 'health' && <label>Job description<textarea rows={5} maxLength={20000} placeholder="Paste qualifications and responsibilities"
+          value={description} onChange={e => { reset(); setDescription(e.target.value) }} /></label>}
+        <div className="rc-between"><p>No generative AI calls. Check extracted skills and eligibility manually.</p>
+          <button className="rc-button primary" onClick={analyze}>{loading ? 'Analyzing…' : 'Analyze resumes'} <ArrowRight /></button></div>
+      </fieldset>}
+    {result && <>
+      <div className="rc-between"><p>Scoring v{result.version} · {result.model} · As of {result.asOf}</p>
+        {result.delta !== null && <strong>Score change {result.delta > 0 ? '+' : ''}{result.delta} points</strong>}</div>
+      {result.warnings.map(line => <p key={line}>{line}</p>)}
+      {result.tasks.length > 0 && <details><summary>Extracted responsibilities ({result.tasks.length})</summary><ul>{result.tasks.map((line,i) => <li key={i}>{line}</li>)}</ul></details>}
+      {result.reports.length > 1 && <Panel title={mode === 'rank' ? 'Ranked by estimated match' : 'Version comparison'}>
+        {result.reports.map((row,i) => <button key={row.id} className="rc-row match-choice" aria-pressed={selected === i} onClick={() => setSelected(i)}>
+          {selected === i && <Check />}<div><strong>{mode === 'compare' ? i ? 'After' : 'Before' : i+1}. {row.title}</strong>
+          <p>{row.reason || row.recommendation}</p></div>
+          <strong>{row.score === null ? 'Unscored' : row.score + '/100'}</strong>
+        </button>)}
+      </Panel>}
+      <Details item={result.reports[selected]} health={mode === 'health'} />
+    </>}
+  </div>
+}

@@ -2,7 +2,7 @@
 
 [Live application](https://resume-generator-client.vercel.app/) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Day 1 review](docs/DAY_1.md)
 
-ResumeCraft supports resume editing, public sharing and job tracking. Current AI features depend on external providers. Local development disables external AI and image uploads by default. Deterministic matching, personal retrieval and LaTeX export are planned.
+ResumeCraft supports resume editing, public sharing and job tracking. ATS Reports uses a local rules engine and optional MiniLM embeddings. Other AI features still depend on external providers. Local development disables external AI and image uploads by default. Personal retrieval and LaTeX export are planned.
 
 ## Local development
 
@@ -21,6 +21,10 @@ Keep MongoDB running. In two separate PowerShell terminals run the following com
 Open [the local client](http://127.0.0.1:5173). The API listens on 127.0.0.1 port 5000 and uses the dedicated resumecraft_v2_dev database. Stop each process with Ctrl+C.
 
 Use synthetic accounts. Development generates a fresh JWT signing key on restart unless you supply a dedicated local JWT_SECRET. Leave NODE_ENV unset for local use. The API rejects alternate development database URLs.
+
+## Local ATS Reports
+
+Follow the [matching service setup and scoring guide](matching/README.md) to install the CPU model and start FastAPI on loopback port 8014. Use Resume health, Job match, Rank resumes or Before and after with saved resumes. The estimates do not reproduce employer decisions. The local matcher works with generative providers disabled.
 
 ## Day 3 workspace
 
@@ -101,7 +105,8 @@ The React client calls Express through Axios. Express authenticates requests, en
 | POST | `/api/ai/enhance-job-desc` | Yes | Enhance job description |
 | POST | `/api/ai/upload-resume` | Yes | Parse PDF resume with AI |
 | POST | `/api/ai/cover-letter` | Yes | Generate cover letter |
-| POST | `/api/ai/analyze-ats` | Yes | ATS score analysis |
+| POST | `/api/matching/analyze` | Yes | Local analysis using mode, resumeIds and description |
+| POST | `/api/ai/analyze-ats` | Yes | Legacy provider-backed analysis, separate from local ATS Reports |
 | POST | `/api/ai/generate-template` | Yes | Generate AI resume template |
 | POST | `/api/ai/interview-questions` | Yes | Generate interview questions |
 | POST | `/api/ai/suggest-bullets` | Yes | AI bullet point suggestions |
