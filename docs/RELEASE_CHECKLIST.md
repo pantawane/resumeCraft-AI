@@ -2,7 +2,11 @@
 
 The workflows only run checks. Vercel Git integrations can still deploy independently on push.
 
-## Before publishing a branch
+## Review without a deployment
+
+Both application roots exclude develop, v2/development-setup, v2/security-and-imports and v2/quality-checks from automatic Vercel Git deployments. Confirm both files contain the exclusions at the exact head being published. A renamed branch or manual deployment is outside this safeguard. Never publish an unguarded copy while environments share credentials.
+
+## Before enabling any preview or production release
 
 - [ ] Check both Vercel projects, production branches, root directories, domains, build commands and Git triggers. Record both current deployment IDs.
 - [ ] Confirm a restorable database backup and test restoration separately. Use preview credentials with no production database privileges.

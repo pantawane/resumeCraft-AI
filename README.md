@@ -22,6 +22,12 @@ Open [the local client](http://127.0.0.1:5173). The API listens on 127.0.0.1 por
 
 Use synthetic accounts. Development generates a fresh JWT signing key on restart unless you supply a dedicated local JWT_SECRET. Leave NODE_ENV unset for local use. The API rejects alternate development database URLs.
 
+## Day 1 review
+
+The four review branches listed in the [release checklist](docs/RELEASE_CHECKLIST.md) have automatic Vercel Git deployments disabled in both project roots. Preview credentials and backups must be verified before enabling deployments. No production migration is included.
+
+The editor waits for the saved resume before allowing changes. Both PDF imports use a bundled PDF.js worker. Extraction happens in the browser and the import request sends the resulting text to the API. LinkedIn fields are mapped into the resume schema, including current roles and year-only graduation dates.
+
 ## Verification
 
     npm.cmd test --prefix server

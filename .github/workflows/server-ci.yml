@@ -1,7 +1,7 @@
 name: Server checks
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, 'v2/development-setup', 'v2/security-and-imports']
   push:
     branches: [develop, main]
 
