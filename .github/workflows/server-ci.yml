@@ -1,38 +1,36 @@
-name: Server CI/CD
-
+name: Server checks
 on:
-  push:
-    branches: [main]
   pull_request:
-    branches: [main]
+    branches: [develop, main, 'v2/development-setup', 'v2/security-and-imports']
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
 
 jobs:
-  test-and-deploy:
-    runs-on: ubuntu-latest
-
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: server
     steps:
-      - name: ✅ Checkout code
-        uses: actions/checkout@v4
-
-      - name: ✅ Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
           cache-dependency-path: server/package-lock.json
-
-      - name: ✅ Install dependencies
-        working-directory: ./server
-        run: npm install
-
-      - name: ✅ Check syntax
-        working-directory: ./server
-        run: node --check server.js
-
-      - name: ✅ Security audit
-        working-directory: ./server
-        run: npm audit --audit-level=high
-        continue-on-error: true
-
-      - name: ✅ CI Complete
-        run: echo "✅ All checks passed! Vercel will auto-deploy."
+      - run: npm ci --ignore-scripts --no-audit
+      - run: npm run type-check
+      - name: Get MongoDB from the official container image
+        run: |
+          container=$(docker create mongo:8.2)
+          trap 'docker rm "$container"' EXIT
+          docker cp "$container:/usr/bin/mongod" "$RUNNER_TEMP/mongod"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: mongod --version
+      - run: npm test
