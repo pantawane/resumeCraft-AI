@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const ResumeSchema = new mongoose.Schema({
+    versionRoot: { type: mongoose.Schema.Types.ObjectId, select: false },
     userId: {type: mongoose.Schema.Types.ObjectId, ref: "User"},
     title: {type: String, default: 'Untitled Resume'},
     public : {type: Boolean, default: false},

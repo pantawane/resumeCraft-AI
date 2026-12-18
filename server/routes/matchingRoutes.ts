@@ -8,7 +8,7 @@ import type { StoredResume } from '../types/http.js';
 const router = Router();
 const join = (...values: unknown[]) => values.filter(Boolean).join(' ').trim();
 
-function toInput(row: StoredResume & { _id: unknown }) {
+export function toInput(row: StoredResume & { _id: unknown }) {
   const info = row.personal_info;
   const experience = row.experience.map(entry => ({
     position: entry.position || '',

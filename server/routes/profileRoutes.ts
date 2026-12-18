@@ -11,7 +11,7 @@ const claim = new Schema({
   status: { type: String, enum: statuses, required: true },
 }, { _id: false });
 
-const Profile = model('MasterProfile', new Schema({
+export const Profile = model('MasterProfile', new Schema({
   userId: { type: Schema.Types.ObjectId, unique: true, required: true },
   revision: { type: Number, required: true },
   claims: [claim],
