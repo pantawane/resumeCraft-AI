@@ -22,9 +22,21 @@ Open [the local client](http://127.0.0.1:5173). The API listens on 127.0.0.1 por
 
 Use synthetic accounts. Development generates a fresh JWT signing key on restart unless you supply a dedicated local JWT_SECRET. Leave NODE_ENV unset for local use. The API rejects alternate development database URLs.
 
+## Frontend TypeScript checks
+
+The React entry point is `client/src/main.tsx`. Shared types live in `client/src/types.ts` and typed Redux hooks live in `client/src/app/hooks.ts`. The build checks types before bundling.
+
+    npm.cmd run type-check --prefix client
+    npm.cmd run lint --prefix client
+    npm.cmd run build --prefix client
+
+Use a disposable local database and synthetic accounts for browser checks. With providers disabled, authenticated AI requests should return HTTP 503. The API returns HTTP 502 when a provider supplies an invalid ATS, interview or bullet report.
+
+For a client regression check, throttle the local API and edit a name while saving. The newer name must remain editable after the response arrives. Save again and reload to confirm persistence. Replace a local profile photo, verify both previews, and test copying generated text with clipboard permission denied. The app should report the failure without losing the generated text.
+
 ## Day 1 review
 
-The four review branches listed in the [release checklist](docs/RELEASE_CHECKLIST.md) have automatic Vercel Git deployments disabled in both project roots. Preview credentials and backups must be verified before enabling deployments. No production migration is included.
+The review branches listed in the [release checklist](docs/RELEASE_CHECKLIST.md) have automatic Vercel Git deployments disabled in both project roots. Preview credentials and backups must be verified before enabling deployments. No production migration is included.
 
 The editor waits for the saved resume before allowing changes. Both PDF imports use a bundled PDF.js worker. Extraction happens in the browser and the import request sends the resulting text to the API. LinkedIn fields are mapped into the resume schema, including current roles and year-only graduation dates.
 
