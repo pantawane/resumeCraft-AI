@@ -1,7 +1,7 @@
 name: Server checks
 on:
   pull_request:
-    branches: [develop, main, 'v2/development-setup', 'v2/security-and-imports']
+    branches: [develop, main, 'v2/quality-checks', 'v2/typescript-server', 'v2/typescript-client', 'v2/development-setup', 'v2/security-and-imports']
   push:
     branches: [develop, main]
 
@@ -26,6 +26,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci --ignore-scripts --no-audit
       - run: npm run type-check
+      - run: npm run build
       - name: Get MongoDB from the official container image
         run: |
           container=$(docker create mongo:8.2)

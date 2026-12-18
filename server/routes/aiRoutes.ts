@@ -1,27 +1,26 @@
-import express from 'express';
-import protect from '../middleware/authMiddleware.ts';
+import express from "express";
 import {
-  enhanceProfessionalSummary,
   enhanceJobDescription,
+  enhanceProfessionalSummary,
   uploadResume,
   generateCoverLetter,
   analyzeATS,
   generateTemplate,
   generateInterviewQuestions,
   suggestBullets,
-  importLinkedIn,
-} from '../controllers/aiController.ts';
+  importLinkedIn
+} from "../controllers/aiController.js";
 
 const aiRouter = express.Router();
 
-aiRouter.post('/enhance-pro-sum', protect, enhanceProfessionalSummary);
-aiRouter.post('/enhance-job-desc', protect, enhanceJobDescription);
-aiRouter.post('/upload-resume', protect, uploadResume);
-aiRouter.post('/cover-letter', protect, generateCoverLetter);
-aiRouter.post('/analyze-ats', protect, analyzeATS);
-aiRouter.post('/generate-template', protect, generateTemplate);
-aiRouter.post('/interview-questions', protect, generateInterviewQuestions);
-aiRouter.post('/suggest-bullets', protect, suggestBullets);
-aiRouter.post('/import-linkedin', protect, importLinkedIn);
+aiRouter.post("/enhance-pro-sum", enhanceProfessionalSummary);
+aiRouter.post("/enhance-job-desc", enhanceJobDescription);
+aiRouter.post("/upload-resume", uploadResume);
+aiRouter.post("/cover-letter", generateCoverLetter);
+aiRouter.post("/analyze-ats", analyzeATS);
+aiRouter.post('/generate-template', generateTemplate);
+aiRouter.post("/interview-questions", generateInterviewQuestions);
+aiRouter.post("/suggest-bullets", suggestBullets);
+aiRouter.post("/import-linkedin", importLinkedIn);
 
 export default aiRouter;

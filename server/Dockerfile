@@ -1,20 +1,15 @@
-# Use Node.js 20 official image
-FROM node:20-alpine
-
-# Set working directory inside container
+FROM node:24-alpine AS build
 WORKDIR /app
-
-# Copy package files first (for caching)
 COPY package*.json ./
-
-# Install dependencies
-RUN npm install
-
-# Copy rest of the code
+RUN npm ci --ignore-scripts
 COPY . .
+RUN npm run build
 
-# Expose port 5000
+FROM node:24-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev --ignore-scripts
+COPY --from=build /app/dist ./dist
+USER node
 EXPOSE 5000
-
-# Start the server
-CMD ["node", "server.js"]
+CMD ["node", "--enable-source-maps", "dist/server.js"]

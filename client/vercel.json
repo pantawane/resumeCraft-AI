@@ -10,7 +10,10 @@
       "develop": false,
       "v2/development-setup": false,
       "v2/security-and-imports": false,
-      "v2/quality-checks": false
+      "v2/quality-checks": false,
+      "v2/typescript-server": false,
+      "v2/typescript-client": false,
+      "v2/typescript-regression": false
     }
   }
 }

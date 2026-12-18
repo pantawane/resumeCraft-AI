@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
 const port = process.env.TEST_MONGO_PORT;
-if (process.env.NODE_ENV !== 'test' || !/^[1-9][0-9]{0,4}$/.test(port)) {
+if (process.env.NODE_ENV !== 'test' || !/^[1-9][0-9]{0,4}$/.test(port ?? '')) {
   throw new Error('Use npm test to start a disposable database.');
 }
 process.env.MONGODB_URI = 'mongodb://127.0.0.1:' + port + '/rc_test_' + randomBytes(12).toString('hex');

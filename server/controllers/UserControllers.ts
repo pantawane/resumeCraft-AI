@@ -1,117 +1,113 @@
-import { Request, Response } from 'express';
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
-import Resume from '../models/Resume.js';
-import { AuthRequest } from '../types/index.js';
+import type { Response } from 'express';
+import type { Body } from '../types/http.js';
+import { jwtSecret } from '../configs/runtime.js';
+type Credentials = { name: string; email: string; password: string };
+import User from "../models/User.js";
+import bcrypt from 'bcrypt'
+import jwt from "jsonwebtoken";
+import Resume from "../models/Resume.js";
 
-const generateToken = (userId: string): string => {
-  return jwt.sign({ userId }, process.env.JWT_SECRET as string, {
-    expiresIn: '7d',
-  });
-};
+const generateToken = (userId: string) => {
+    const token = jwt.sign({ userId }, jwtSecret, { expiresIn: '7d' })
+    return token;
+}
 
-// Register user
-export const registerUser = async (
-  req: Request,
-  res: Response
-): Promise<void> => {
-  const { name, email, password } = req.body;
+// controller for user registration
+// POST: /api/users/register
+export const registerUser = async (req: Body<Credentials>, res: Response) => {
+    const { name, email, password } = req.body ?? {};
 
-  if (!name || !email || !password) {
-    res.status(400).json({ message: 'All fields are required' });
-    return;
-  }
+    // ✅ Validate input
+    if (![name, email, password].every(value => typeof value === 'string' && value.trim())) {
+        return res.status(400).json({ message: 'All fields are required' })
+    }
 
-  if (password.length < 6) {
-    res.status(400).json({ message: 'Password must be at least 6 characters' });
-    return;
-  }
+    if (password.length < 6) {
+        return res.status(400).json({ message: 'Password must be at least 6 characters' })
+    }
 
-  if (!email.includes('@')) {
-    res.status(400).json({ message: 'Please enter a valid email' });
-    return;
-  }
+    if (!email.includes('@')) {
+        return res.status(400).json({ message: 'Please enter a valid email' })
+    }
 
-  const existingUser = await User.findOne({ email });
-  if (existingUser) {
-    res.status(400).json({ message: 'Email already registered. Please login.' });
-    return;
-  }
+    // ✅ Check if user already exists
+    const existingUser = await User.findOne({ email })
+    if (existingUser) {
+        return res.status(409).json({ message: 'Email already registered. Please login.' })
+    }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
-  const newUser = await User.create({ name, email, password: hashedPassword });
+    // ✅ Create new user
+    const hashedPassword = await bcrypt.hash(password, 10)
+    const newUser = await User.create({
+        name, email, password: hashedPassword
+    })
 
-  const token = generateToken(newUser._id.toString());
-  const userObj = newUser.toObject() as unknown as Record<string, unknown>;
-  delete userObj.password;
+    // ✅ Return success
+    const token = generateToken(newUser._id.toString())
+    const { password: _hash, ...account } = newUser.toObject();
 
-  res.status(201).json({
-    message: 'Account created successfully!',
-    token,
-    user: userObj,
-  });
-};
+    return res.status(201).json({
+        message: 'Account created successfully!',
+        token,
+        user: account
+    })
+}
 
-// Login user
-export const loginUser = async (
-  req: Request,
-  res: Response
-): Promise<void> => {
-  const { email, password } = req.body;
+// controller for user login
+// POST: /api/users/login
+export const loginUser = async (req: Body<Credentials>, res: Response) => {
+    const { email, password } = req.body ?? {};
 
-  if (!email || !password) {
-    res.status(400).json({ message: 'Email and password are required' });
-    return;
-  }
+    // ✅ Validate input
+    if (![email, password].every(value => typeof value === 'string' && value.trim())) {
+        return res.status(400).json({ message: 'Email and password are required' })
+    }
 
-  const user = await User.findOne({ email });
-  if (!user) {
-    res.status(400).json({ message: 'Invalid email or password' });
-    return;
-  }
+    // ✅ Check if user exists
+    const user = await User.findOne({ email })
+    if (!user) {
+        return res.status(401).json({ message: 'Invalid email or password' })
+    }
 
-  const isMatch = await user.comparePassword(password);
-  if (!isMatch) {
-    res.status(400).json({ message: 'Invalid email or password' });
-    return;
-  }
+    // ✅ Check if password is correct
+    const isMatch = await bcrypt.compare(password, user.password)
+    if (!isMatch) {
+        return res.status(401).json({ message: 'Invalid email or password' })
+    }
 
-  const token = generateToken(user._id.toString());
-  const userObj = user.toObject() as unknown as Record<string, unknown>;
-  delete userObj.password;
+    // ✅ Return success
+    const token = generateToken(user._id.toString())
+    const { password: _hash, ...account } = user.toObject();
 
-  res.status(200).json({
-    message: 'Login successful!',
-    token,
-    user: userObj,
-  });
-};
+    return res.status(200).json({
+        message: 'Login successful!',
+        token,
+        user: account
+    })
+}
 
-// Get user data
-export const getUserById = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
-  const user = await User.findById(req.userId).select('-password');
+// controller for getting user by id
+// GET: /api/users/data
+export const getUserById = async (req: Body<Credentials>, res: Response) => {
+    const userId = req.userId;
 
-  if (!user) {
-    res.status(404).json({ message: 'User not found' });
-    return;
-  }
+    // ✅ Check if user exists
+    const user = await User.findById(userId).select('-password')
+    if (!user) {
+        return res.status(404).json({ message: 'User not found' })
+    }
 
-  res.status(200).json({ user });
-};
+    return res.status(200).json({ user })
+}
 
-// Get user resumes
-export const getUserResumes = async (
-  req: AuthRequest,
-  res: Response
-): Promise<void> => {
-  const resumes = await Resume.find({ userId: req.userId })
-    .select('title template accent_color updatedAt createdAt')
-    .sort({ updatedAt: -1 })
-    .lean();
+// controller for getting user resumes
+// GET: /api/users/resumes
+export const getUserResumes = async (req: Body<Credentials>, res: Response) => {
+    const userId = req.userId;
 
-  res.status(200).json({ resumes });
-};
+    const resumes = await Resume.find({ userId })
+        .select('title template accent_color updatedAt createdAt')
+        .sort({ updatedAt: -1 })
+
+    return res.status(200).json({ resumes })
+}

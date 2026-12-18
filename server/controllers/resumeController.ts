@@ -1,3 +1,6 @@
+import type { Response } from 'express';
+import type { Body } from '../types/http.js';
+type ResumeRequest = Body<{ title?: string; resumeId?: string; resumeData?: unknown; removeBackground?: string }>;
 import { toFile } from '@imagekit/nodejs';
 import { isObjectIdOrHexString } from 'mongoose';
 import imagekit from '../configs/imagekit.js';
@@ -10,9 +13,9 @@ const editable = [
   'personal_info', 'experience', 'project', 'education', 'achievements'
 ];
 
-const missing = res => res.status(404).json({ message: 'Resume not found' });
+const missing = (res: Response) => res.status(404).json({ message: 'Resume not found' });
 
-export async function createResume(req, res) {
+export async function createResume(req: ResumeRequest, res: Response) {
   const title = req.body?.title;
   if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
     return res.status(400).json({ message: 'Invalid resume title' });
@@ -21,30 +24,30 @@ export async function createResume(req, res) {
   return res.status(201).json({ message: 'Resume created successfully', resume });
 }
 
-export async function deleteResume(req, res) {
+export async function deleteResume(req: ResumeRequest, res: Response) {
   const deleted = await Resume.findOneAndDelete({ userId: req.userId, _id: req.params.resumeId });
   if (!deleted) return missing(res);
   return res.json({ message: 'Resume deleted successfully' });
 }
 
-export async function getResumeById(req, res) {
+export async function getResumeById(req: ResumeRequest, res: Response) {
   const resume = await Resume.findOne({ userId: req.userId, _id: req.params.resumeId })
     .select('-__v -createdAt -updatedAt');
   return resume ? res.json({ resume }) : missing(res);
 }
 
-export async function getPublicResumeById(req, res) {
+export async function getPublicResumeById(req: ResumeRequest, res: Response) {
   const resume = await Resume.findOne({ public: true, _id: req.params.resumeId })
     .select('-userId -__v -createdAt -updatedAt');
   return resume ? res.json({ resume }) : missing(res);
 }
 
-export async function updateResume(req, res) {
+export async function updateResume(req: ResumeRequest, res: Response) {
   const { resumeId, resumeData, removeBackground } = req.body ?? {};
   if (!isObjectIdOrHexString(resumeId)) {
     return res.status(400).json({ message: 'Invalid resume ID' });
   }
-  let data;
+  let data: unknown;
   try {
     data = typeof resumeData === 'string' ? JSON.parse(resumeData) : resumeData;
   } catch {
@@ -56,8 +59,9 @@ export async function updateResume(req, res) {
   }
 
   const filter = { userId: req.userId, _id: resumeId };
+  const fields = data as Record<string, unknown>;
   const changes = Object.fromEntries(editable.filter(key => Object.hasOwn(data, key))
-    .map(key => [key, data[key]]));
+    .map(key => [key, fields[key]]));
   if (!Object.keys(changes).length) {
     return res.status(400).json({ message: 'No editable fields provided' });
   }
@@ -82,7 +86,8 @@ export async function updateResume(req, res) {
           pre: profileTransformation(removeBackground)
         }
       });
-      changes.personal_info.image = upload.url;
+      if (!upload.url) return res.status(502).json({ message: 'Missing image URL' });
+      changes.personal_info = { ...changes.personal_info, image: upload.url };
     } catch {
       return res.status(502).json({ message: 'Image upload failed' });
     }

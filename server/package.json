@@ -2,13 +2,15 @@
   "name": "server",
   "version": "1.0.0",
   "description": "",
-  "main": "server.js",
+  "main": "dist/server.js",
   "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "server": "nodemon server.js",
-    "vercel-start": "node server.js",
-    "test": "node scripts/test.js",
+    "build": "tsc -p tsconfig.build.json",
+    "prestart": "npm run build",
+    "start": "node --enable-source-maps dist/server.js",
+    "server": "nodemon --watch . --ext ts --ignore node_modules --ignore dist --ignore .test-build --exec \"npm start\"",
+    "vercel-start": "npm start",
+    "test": "tsc && node .test-build/scripts/test.js",
     "type-check": "tsc --noEmit"
   },
   "keywords": [],
@@ -34,10 +36,12 @@
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/morgan": "^1.9.10",
     "@types/multer": "^2.1.0",
     "@types/node": "^25.9.2",
+    "@types/supertest": "^7.2.1",
     "cross-env": "^10.1.0",
     "jest": "^30.4.2",
     "nodemon": "^3.1.11",
@@ -47,17 +51,18 @@
   },
   "jest": {
     "testEnvironment": "node",
-    "moduleNameMapper": {
-      "^(\\.{1,2}/.*)\\.js$": "$1"
-    },
+    "roots": [
+      "<rootDir>/.test-build"
+    ],
     "testMatch": [
       "**/__tests__/**/*.test.js"
     ],
     "setupFiles": [
-      "<rootDir>/__tests__/setup.js"
+      "<rootDir>/.test-build/__tests__/setup.js"
     ],
     "setupFilesAfterEnv": [
-      "<rootDir>/__tests__/database.js"
-    ]
+      "<rootDir>/.test-build/__tests__/database.js"
+    ],
+    "transform": {}
   }
 }

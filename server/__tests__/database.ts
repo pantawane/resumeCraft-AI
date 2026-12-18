@@ -1,7 +1,8 @@
+import { mongoUri } from '../configs/runtime.js';
 import mongoose from 'mongoose';
 
 beforeAll(async () => {
-  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+  await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
 });
 
 afterEach(async () => {
