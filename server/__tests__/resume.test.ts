@@ -1,7 +1,7 @@
 import request from 'supertest';
 import app from '../server.js';
 
-let token;
+let token: string;
 
 beforeEach(async () => {
   const res = await request(app)

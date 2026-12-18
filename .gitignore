@@ -11,3 +11,6 @@ coverage/
 *.tex
 
 .local-data/
+
+.test-build/
+*.tsbuildinfo

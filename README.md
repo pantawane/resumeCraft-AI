@@ -35,7 +35,7 @@ The editor waits for the saved resume before allowing changes. Both PDF imports 
     npm.cmd run lint --prefix client -- --max-warnings 0
     npm.cmd run build --prefix client
 
-Tests start a temporary MongoDB instance. They require no development database or provider credentials. The type check covers the current TypeScript subset. The active entry point is server/server.js.
+Tests start a temporary MongoDB instance. They require no development database or provider credentials. The API, test harness and tests use strict TypeScript. The server build compiles server/server.ts to server/dist/server.js. Tests compile separately into .test-build. Use npm start for a local build and startup.
 
 ## Architecture
 

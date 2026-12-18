@@ -1,4 +1,7 @@
 node_modules
-.env
+dist
+.test-build
+.env*
+.vercel
 *.log
 .git

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import app from '../server.js';
 
-async function register(name) {
+async function register(name: string) {
   const { body } = await request(app).post('/api/users/register')
     .send({ name, email: name + '@example.org', password: 'sample-password' }).expect(201);
   return { Authorization: 'Bearer ' + body.token };

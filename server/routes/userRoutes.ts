@@ -1,11 +1,8 @@
 import express from 'express';
-import protect from '../middleware/authMiddleware.ts';
-import {
-  registerUser,
-  loginUser,
-  getUserById,
-  getUserResumes,
-} from '../controllers/UserControllers.ts';
+import { getUserById, getUserResumes, loginUser, registerUser } from '../controllers/UserControllers.js';
+import protect from '../middleware/authMiddleware.js';
+
+
 
 const userRouter = express.Router();
 

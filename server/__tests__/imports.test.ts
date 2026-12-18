@@ -6,7 +6,7 @@ import { profileTransformation } from '../configs/multer.js';
 import ai from '../configs/ai.js';
 import Resume from '../models/Resume.js';
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => { jest.restoreAllMocks(); });
 
 test('LinkedIn fields survive storage and ownership comes from the signed-in user', async () => {
   const parsed = {
@@ -16,17 +16,16 @@ test('LinkedIn fields survive storage and ownership comes from the signed-in use
     public: true,
     userId: new mongoose.Types.ObjectId(),
   };
-  jest.spyOn(ai.chat.completions, 'create').mockResolvedValue({
-    choices: [{ message: { content: JSON.stringify(parsed) } }],
-  });
+  jest.spyOn(ai, 'complete').mockResolvedValue(JSON.stringify(parsed));
   const userId = new mongoose.Types.ObjectId();
+  const req = { body: { pdfText: 'Synthetic profile' }, userId: userId.toString() };
   const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
-  await importLinkedIn({ body: { pdfText: 'Synthetic profile' }, userId }, res);
+  await importLinkedIn(req as Parameters<typeof importLinkedIn>[0], res as unknown as Parameters<typeof importLinkedIn>[1]);
   expect(res.status).not.toHaveBeenCalled();
-  const saved = await Resume.findById(res.json.mock.calls[0][0].resumeId).lean();
-  expect(saved.userId.toString()).toBe(userId.toString());
+  const saved = await Resume.findOne({ userId }).lean().orFail();
+  expect(saved.userId?.toString()).toBe(userId.toString());
   expect(saved.public).toBe(false);
-  expect(saved.personal_info.full_name).toBe('Sample Person');
+  expect(saved.personal_info?.full_name).toBe('Sample Person');
   expect(saved.experience[0]).toMatchObject({
     position: 'Developer', start_date: '2024-10', is_current: true, end_date: '', description: 'A\nB',
   });

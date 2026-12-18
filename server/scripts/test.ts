@@ -11,11 +11,11 @@ const mongo = spawn('mongod', ['--bind_ip', '127.0.0.1', '--port', '0', '--dbpat
 const stopped = once(mongo, 'close');
 const timeout = setTimeout(() => mongo.kill(), 30000);
 
-async function getPort() {
+async function getPort(): Promise<number> {
   for await (const line of createInterface({ input: mongo.stdout })) {
     if (!line.startsWith('{')) continue;
     const record = JSON.parse(line);
-    if (record.msg === 'Waiting for connections') return record.attr.port;
+    if (record.msg === 'Waiting for connections' && Number.isInteger(record.attr?.port)) return record.attr.port;
   }
   throw new Error('Test MongoDB failed to start. Check mongod on PATH.');
 }

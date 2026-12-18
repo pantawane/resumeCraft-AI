@@ -25,7 +25,7 @@ if (isLocal) {
   process.env.MONGODB_URI = localUri;
   process.env.JWT_SECRET ||= randomBytes(32).toString('hex');
 } else if (isTest) {
-  if (!/^mongodb:\/\/127\.0\.0\.1:\d+\/rc_test_[a-f0-9]{24}$/.test(process.env.MONGODB_URI)) {
+  if (!/^mongodb:\/\/127\.0\.0\.1:\d+\/rc_test_[a-f0-9]{24}$/.test(process.env.MONGODB_URI ?? '')) {
     throw new Error('Tests require a disposable database.');
   }
 } else if (environment !== 'production' || !process.env.CLIENT_ORIGIN || !process.env.MONGODB_URI || !process.env.JWT_SECRET) {
@@ -38,3 +38,12 @@ if (providersDisabled) {
   process.env.OPENAI_BASE_URL = 'http://127.0.0.1:1';
   process.env.IMAGEKIT_PRIVATE_KEY = 'disabled';
 }
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error('Missing configuration: ' + name);
+  return value;
+}
+
+export const mongoUri = required('MONGODB_URI');
+export const jwtSecret = required('JWT_SECRET');

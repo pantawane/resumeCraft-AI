@@ -1,4 +1,4 @@
-import { hosted, isLocal, isTest, providersDisabled } from './configs/runtime.js';
+import { mongoUri, hosted, isLocal, isTest, providersDisabled } from './configs/runtime.js';
 import express from "express";
 import cors from "cors";
 
@@ -39,7 +39,7 @@ app.use(generalLimiter);
 app.use(async (req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
-      await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
+      await mongoose.connect(mongoUri, { serverSelectionTimeoutMS: 5000 });
     }
     next();
   } catch {
@@ -79,7 +79,10 @@ app.use(notFound);
 app.use(errorHandler);
 
 if (!isTest && !hosted) {
-  const port = process.env.PORT || 5000;
+  const port = Number(process.env.PORT ?? 5000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('PORT must be an integer from 1 to 65535');
+  }
   app.listen(port, isLocal ? '127.0.0.1' : '0.0.0.0', () => {
     console.log('ResumeCraft listening on port', port);
   });
