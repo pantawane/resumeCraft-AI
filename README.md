@@ -2,7 +2,7 @@
 
 [Live application](https://resume-generator-client.vercel.app/) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Day 1 review](docs/DAY_1.md)
 
-ResumeCraft supports resume editing, public sharing and job tracking. ATS Reports uses a local rules engine and optional MiniLM embeddings. Other AI features still depend on external providers. Local development disables external AI and image uploads by default. Personal evidence retrieval runs locally. LaTeX export is planned.
+ResumeCraft supports resume editing, public sharing and job tracking. ATS Reports uses a local rules engine and optional MiniLM embeddings. Other AI features still depend on external providers. Local development disables external AI and image uploads by default. Personal evidence retrieval runs locally. TecnoAI export and resume-based cover letters run locally.
 
 ## Local development
 
@@ -25,6 +25,14 @@ Use synthetic accounts. Development generates a fresh JWT signing key on restart
 ## Local ATS Reports
 
 Follow the [matching service setup and scoring guide](matching/README.md) to install the CPU model and start FastAPI on loopback port 8014. Use Resume health, Job match, Rank resumes or Before and after with saved resumes. The estimates do not reproduce employer decisions. The local matcher works with generative providers disabled.
+
+## Day 6 TecnoAI documents
+
+Follow the [local compiler setup](matching/README.md#tecnoai-pdf-export) before opening the editor. In Resume Editor or the optimization preview, select **Preview TecnoAI PDF**. The preview uses the current fields, including unsaved edits. Changes rerender after a short pause. Save the resume separately to keep those edits. Use **Download PDF** for the checked A4 output or **Download LaTeX** for the editable source. The older browser print action is separate.
+
+Each project supports repository, test suite and live demo URLs. Personal information includes an optional coding profile link. Use one work or project bullet per line. Check that the links and content are correct before applying. A short resume may leave free space. If no readable layout fits, shorten the longest bullets before exporting.
+
+In **Cover letters**, select a saved version, company, role and job description. Review the original evidence under the draft, then edit, copy or download the text. Switching the source clears the draft. The local generator selects relevant examples and individual skills from grouped lists using term overlap and uses no ATS score or external API. Save an optimized copy before choosing it as the letter source.
 
 ## Day 5 personal evidence optimizer
 
@@ -113,7 +121,9 @@ The React client calls Express through Axios. Express authenticates requests, en
 | POST | `/api/ai/enhance-pro-sum` | Yes | Enhance professional summary |
 | POST | `/api/ai/enhance-job-desc` | Yes | Enhance job description |
 | POST | `/api/ai/upload-resume` | Yes | Parse PDF resume with AI |
-| POST | `/api/ai/cover-letter` | Yes | Generate cover letter |
+| POST | `/api/ai/cover-letter` | Yes | Legacy provider-backed letter API |
+| POST | `/api/documents/render` | Yes | Compile current resume fields locally into PDF and LaTeX |
+| POST | `/api/documents/letter` | Yes | Draft from a saved resume owned by this account |
 | POST | `/api/optimizer` | Yes | Local evidence review, rescoring and optional private copy creation |
 | POST | `/api/matching/analyze` | Yes | Local analysis using mode, resumeIds and description |
 | POST | `/api/ai/analyze-ats` | Yes | Legacy provider-backed analysis, separate from local ATS Reports |

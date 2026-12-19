@@ -1,3 +1,4 @@
+import TecnoExport from './TecnoExport'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSelector } from '../app/hooks'
@@ -135,6 +136,7 @@ export default function Optimizer({ resumeId, description, close, onSaved }: Pro
         </Panel>
       </aside>
       <div className="opt-preview">
+        <TecnoExport resume={review.preview} />
         <ResumePreview data={review.preview} template={review.preview.template} accentColor={review.preview.accent_color} />
       </div>
       <Panel title="Recommendations">
