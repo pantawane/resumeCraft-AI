@@ -64,3 +64,22 @@ Express loads the signed-in user's Master Profile and omits excluded claims and 
 The API maps indices back to the owner's source text. It shows up to 30 suggestions with verified options first. Pending, ambiguous and semantic-only matches require review. Similar claims with competing numbers are flagged using a numeric pattern check. This heuristic cannot detect every contradiction. Verification represents the user's approval. No external fact checking, generated metrics, job text or library examples supply resume wording.
 
 The server applies selected IDs to a fresh private draft from the saved source. It copies a single verified summary, adds relevant skills and appends exact bullet text to a uniquely named project or employer. The same local scorer compares source and draft. Each review offers at most one approved bullet per named destination. The highest-ranked approved skill for each requirement takes priority over redundant alternatives. A lower score is possible. Profile revisions and source changes invalidate the review. A save creates a new resume with a private family identifier. History lists owned members of that family. These are ordinary editable resumes, so editing or deleting one changes what can be restored. Unsaved decisions stay in the current workspace only.
+
+## TecnoAI PDF export
+
+Install Tectonic 0.17 on PATH and use the same Python environment as the matcher. From the matching directory, refresh requirements and prepare the compiler once with a network connection. The preparation command uses synthetic content.
+
+    .venv/Scripts/python.exe -m pip install --only-binary=:all: -r requirements.txt
+    tectonic --version
+    .venv/Scripts/python.exe documents.py
+
+Start or restart the loopback service as described above. Compilation uses cached packages only. If your runtime uses a different cache, set TECTONIC_CACHE_DIR to the prepared directory before starting it. To run the integration tests with a prepared cache in PowerShell, use the following commands.
+
+    $env:RC_TEST_TEX='1'
+    .venv/Scripts/python.exe -m unittest
+
+The template preamble contains formatting only. The renderer escapes structured content and builds its own source, using A4, 10 pt type, 0.45 inch vertical margins and 0.55 inch side margins. It removes exact duplicate skills and repeated bullet lines and tries bounded spacing profiles. It measures the bottom of the extracted text relative to usable page height. The target is 93–98%. Short content stays short. Automatic cuts or generated filler could change factual claims, so the user resolves remaining overflow.
+
+The service rejects multiple pages, out-of-bounds text, substantial word collisions, missing or changed link destinations and missing glyph warnings. These checks cannot guarantee perfect visual layout. Always review the preview. Source downloads are intended for XeLaTeX-compatible tools. Another engine or package revision can change pagination.
+
+Local rendering uses Tectonic in untrusted mode with a temporary working directory, reduced environment, offline resources, input/output bounds, a single concurrent job and compilation timeouts. Document content and output are not stored by the service. This is process isolation on a trusted laptop. Before enabling hosting, use a dedicated worker with an OS sandbox, network denial, filesystem allowlist, memory and CPU quotas and authenticated service access.

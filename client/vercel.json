@@ -19,7 +19,9 @@
       "v2/matching-engine": false,
       "v2/local-matching": false,
       "v2/personal-retrieval": false,
-      "v2/evidence-optimizer": false
+      "v2/evidence-optimizer": false,
+      "v2/document-service": false,
+      "v2/tecnoai-documents": false
     }
   }
 }

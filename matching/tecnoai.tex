@@ -1,0 +1,20 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,top=0.45in,bottom=0.45in,left=0.55in,right=0.55in]{geometry}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=blue]{hyperref}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{ragged2e}
+
+\pagestyle{empty}
+
+% Section Formatting
+\titleformat{\section}
+{\large\bfseries}
+{}{0em}{}[\titlerule]
+
+\titlespacing*{\section}{0pt}{5pt}{3pt}
+
+% Compact bullet spacing
+\setlist[itemize]{noitemsep, topsep=2pt, parsep=0pt, partopsep=0pt, leftmargin=*}

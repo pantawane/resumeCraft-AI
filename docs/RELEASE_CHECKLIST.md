@@ -4,7 +4,7 @@ The workflows only run checks. Vercel Git integrations can still deploy independ
 
 ## Review without a deployment
 
-Both application roots exclude develop, v2/development-setup, v2/security-and-imports, v2/quality-checks, v2/typescript-server, v2/typescript-client, v2/typescript-regression, v2/profile-api, v2/profile-workspace, v2/matching-engine, v2/local-matching, v2/personal-retrieval and v2/evidence-optimizer from automatic Vercel Git deployments. Confirm both files contain the exclusions at the exact head being published. A renamed branch or manual deployment is outside this safeguard. Never publish an unguarded copy while environments share credentials.
+Both application roots exclude develop, v2/development-setup, v2/security-and-imports, v2/quality-checks, v2/typescript-server, v2/typescript-client, v2/typescript-regression, v2/profile-api, v2/profile-workspace, v2/matching-engine, v2/local-matching, v2/personal-retrieval, v2/evidence-optimizer, v2/document-service and v2/tecnoai-documents from automatic Vercel Git deployments. Confirm both files contain the exclusions at the exact head being published. A renamed branch or manual deployment is outside this safeguard. Never publish an unguarded copy while environments share credentials.
 
 ## Before enabling any preview or production release
 
@@ -15,6 +15,8 @@ Both application roots exclude develop, v2/development-setup, v2/security-and-im
 - [ ] Review branch protections, preview access controls and sensitive files. Keep production secrets out of previews and CI.
 
 - [ ] Keep the local matcher on loopback. Before hosted release, provide a private authenticated matching service and verify hosted report availability or hide that workflow.
+
+- [ ] Keep document routes local until a private sandboxed worker is available. Test PDF links, one-page output, source downloads and ownership of cover letter inputs.
 
 ## Before merging to main
 
