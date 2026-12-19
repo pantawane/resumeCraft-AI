@@ -1,16 +1,10 @@
-const Banner = () => {
-  return (
-    <div>
-      <div className="w-full py-2.5 font-medium text-sm text-green-800 text-center bg-gradient-to-r from-[#ABFF7E] to-[#FDFEFF]">
-        <p>
-          <span className="px-3 py-1 rounded-lg text-white bg-green-600 mr-2">
-            New
-          </span>
-          AI Feature Added
-        </p>
-      </div>
-    </div>
-  );
-};
+import { FileCheck2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
-export default Banner;
+export function Brand() {
+  return <Link className="public-brand" to="/"><FileCheck2 aria-hidden />ResumeCraft <span>AI</span></Link>
+}
+
+export default function Banner() {
+  return <header className="rc-between"><Brand /><Link className="rc-button" to="/app?state=login">Log in</Link></header>
+}
