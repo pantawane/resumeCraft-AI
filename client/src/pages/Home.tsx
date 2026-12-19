@@ -1,19 +1,11 @@
 import Banner from '../components/home/Banner'
 import Hero from '../components/home/Hero'
 import Features from '../components/home/Features'
-import CallToAction from '../components/home/CallToAction'
 import Footer from '../components/home/Footer'
+import '../public.css'
 
-const Home = () => {
-  return (
-    <div>
-      <Banner />
-      <Hero />
-      <Features />
-      <CallToAction />
-      <Footer />
-    </div>
-  )
+export default function Home() {
+  return <div className="rc-shell public-site">
+    <div className="public-wrap"><Banner /><main><Hero /><Features /></main><Footer /></div>
+  </div>
 }
-
-export default Home

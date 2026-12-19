@@ -6,6 +6,10 @@ ResumeCraft supports resume editing, public sharing and job tracking. ATS Report
 
 ## V2 local integration
 
+The live link above serves the deployed version. V2 is a local review build. See the [release assessment](docs/RELEASE_ASSESSMENT.md) for test evidence, limitations and rollout gates.
+
+[Landing page](docs/integration/home.png) · [Mobile sign-up](docs/integration/signup.png) · [Optimizer](docs/integration/optimizer.png) · [Tracker](docs/integration/tracker.png)
+
 1. Create a saved resume in My Resumes. Import text PDFs separately in Master Profile and review the extracted claims.
 2. Paste a job description in ATS Reports and compare saved versions. Choose **Prepare application** directly or optimize, review the score change and save a private copy first.
 3. Check the selected version in Cover Letters. Draft and edit a letter if needed. **Review in tracker** opens a draft. **Save application** persists it. A URL pasted on Overview starts a saved job without fetching the site.

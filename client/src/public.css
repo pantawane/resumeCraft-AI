@@ -1,0 +1,31 @@
+.rc-shell.public-site {background:radial-gradient(ellipse at 80% 24%,var(--soft),transparent 54%),var(--bg)}
+.public-wrap {width:min(1100px,90%);margin:auto}
+.public-site :is(header,footer) {padding:24px 0}
+.public-brand {display:inline-flex;align-items:center;gap:6px;font-weight:750;letter-spacing:-.6px;font-size:18px}
+.public-brand svg,.public-brand span,.public-site small,.public-hero em,.public-score b {color:var(--accent);font-style:normal}
+.public-hero,.public-steps {display:grid;gap:6%;align-items:center;padding:clamp(36px,6vw,84px) 0}
+.public-hero {grid-template-columns:1.35fr 1fr}
+.public-hero h1 {font-size:clamp(42px,5.5vw,78px);line-height:1.04;font-weight:740;letter-spacing:-.06em;margin:20px 0}
+.public-site p {color:var(--muted);line-height:1.65;margin:10px 0}
+.public-hero>div p {font-size:18px;max-width:510px;margin-bottom:26px}
+.public-hero .rc-button {display:inline-flex;padding:14px 22px}
+.public-site small {letter-spacing:1.6px;font-weight:700}
+.public-site .rc-panel {padding:clamp(22px,3vw,42px);box-shadow:0 20px 60px #31346c10}
+.public-hero hr {border-color:var(--line);margin:22px 0}
+.public-score b {font-size:60px;font-weight:650;letter-spacing:-4px;margin-right:5px}
+.public-steps {grid-template-columns:repeat(3,1fr);align-items:start;border-block:1px solid var(--line);padding:40px 0}
+.public-steps h2 {font-size:20px;margin-top:8px;font-weight:650;letter-spacing:-.7px}
+.auth-page {display:grid;place-items:center}
+.auth-page form {display:grid;width:min(430px,92vw);gap:18px}
+.auth-page h1 {font-size:26px;letter-spacing:-1px;font-weight:700}
+.auth-page input {display:block;margin-top:6px;width:100%;padding:12px;background:var(--bg);border-color:var(--line)}
+.auth-page p {margin:0}
+.auth-page [role=alert] {color:#bb2841}
+@media(prefers-color-scheme:dark) {
+  .rc-shell.public-site {color-scheme:dark;--bg:#12141d;--panel:#1d202d;--ink:#f3f4ff;--muted:#b5bbd0;--line:#35394b;--accent:#b4abff;--soft:#302c50}
+  .auth-page [role=alert] {color:#ffa5ab}
+}
+@media(max-width:760px) {
+  .public-hero,.public-steps {grid-template-columns:1fr;gap:28px}
+  .public-brand {font-size:16px}
+}
