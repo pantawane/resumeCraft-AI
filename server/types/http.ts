@@ -17,6 +17,7 @@ export type ResumeInput = Partial<Pick<StoredResume,
 >>;
 export interface JobInput {
   jobId?: string;
+  __v?: number;
   company?: string;
   position?: string;
   status?: string;
@@ -24,4 +25,9 @@ export interface JobInput {
   location?: string;
   notes?: string;
   jobUrl?: string;
+  description?: string;
+  coverLetter?: string;
+  originalResumeId?: string;
+  optimizedResumeId?: string;
+  matchScore?: number | null;
 }

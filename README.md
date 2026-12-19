@@ -4,6 +4,13 @@
 
 ResumeCraft supports resume editing, public sharing and job tracking. ATS Reports uses a local rules engine and optional MiniLM embeddings. Other AI features still depend on external providers. Local development disables external AI and image uploads by default. Personal evidence retrieval runs locally. TecnoAI export and resume-based cover letters run locally.
 
+## V2 local integration
+
+1. Create a saved resume in My Resumes. Import text PDFs separately in Master Profile and review the extracted claims.
+2. Paste a job description in ATS Reports and compare saved versions. Choose **Prepare application** directly or optimize, review the score change and save a private copy first.
+3. Check the selected version in Cover Letters. Draft and edit a letter if needed. **Review in tracker** opens a draft. **Save application** persists it. A URL pasted on Overview starts a saved job without fetching the site.
+4. Change the stage after you apply. Open **Details** for the job description, letter and interview notes. The tracker does not submit applications.
+
 ## Local development
 
 Use Node.js 24, npm and MongoDB Community Server 8.2 with mongod on PATH. Run the following in PowerShell from the repository root in a clean checkout without production environment files.
@@ -55,7 +62,7 @@ Open /app after signing in. Use Ctrl+K or Cmd+K to search resume titles. Setting
 - **My Resumes** creates, uploads, renames and deletes resumes. Select a title to open the editor. Upload Existing requires an AI provider.
 - **Master Profile** reads text PDFs locally. Extract archives first and select up to 30 PDFs per batch, at most 8 MB and 10 pages each. Short or unreadable documents are skipped. Scanned PDFs need OCR before import.
 - **Review** groups matching text within the same section after normalizing case and whitespace. It retains source names and existing review decisions. Conflicts are heuristic flags for competing contact values or similar statements with different numbers. Check fragmented lines and section assignments manually. Verification is your decision, not an independent fact check.
-- **Save profile** sends entries, filenames and review states to the account API. No PDF bytes are stored by this workflow. Unsaved edits stay in memory during workspace navigation. Leaving the profile cancels an unfinished import. A pending save keeps the profile locked until the request finishes. Save before reloading or leaving. Profiles do not yet feed the ATS or AI prompts.
+- **Save profile** sends entries, filenames and review states to the account API. No PDF bytes are stored by this workflow. Unsaved edits stay in memory during workspace navigation. Leaving the profile cancels an unfinished import. A pending save keeps the profile locked until the request finishes. Save before reloading or leaving. The optimizer retrieves personal evidence after saving. ATS scoring uses the selected resume versions.
 
 ## Frontend TypeScript checks
 
@@ -79,6 +86,7 @@ The editor waits for the saved resume before allowing changes. Both PDF imports 
 ## Verification
 
     npm.cmd test --prefix server
+    npm.cmd test --prefix client
     npm.cmd run type-check --prefix server
     npm.cmd run lint --prefix client -- --max-warnings 0
     npm.cmd run build --prefix client
@@ -89,7 +97,7 @@ Tests start a temporary MongoDB instance. They require no development database o
 
 The React client calls Express through Axios. Express authenticates requests, enforces ownership and persists documents with Mongoose. Resume and job edits accept selected fields only. Generated template HTML is sanitized and displayed in a sandboxed frame. Photo uploads use bounded memory and file signature checks. These checks do not decode or scan image content.
 
-## 📡 API Reference
+## API Reference
 
 ### Master Profile
 
@@ -133,6 +141,13 @@ The React client calls Express through Axios. Express authenticates requests, en
 | POST | `/api/ai/import-linkedin` | Yes | Import LinkedIn PDF |
 
 ### Job Tracker
+
+The dashboard uses GET /api/jobs/all?summary=true to omit private notes and document text. New records support saved, prepared, applied, assessment, interview, offer and rejected. Omitting the stage preserves the original applied default. The first stage beyond saved or prepared records the application timestamp.
+
+Optional fields include description, coverLetter, originalResumeId, optimizedResumeId and matchScore. Links must refer to the account's own resumes when added. Links refer to editable records, so download your submitted files separately. The recorded 0–100 estimate is supplied by the client. Editing the description or changing linked resumes clears the estimate. The tracker never uses this field to calculate matches.
+
+The tracker sends the current record version with edits and quick stage changes. A stale update returns HTTP 409. A failed initial history request can be retried without losing the incoming draft.
+
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | GET | `/api/jobs/all` | Yes | Get all job applications |

@@ -1,3 +1,5 @@
+import { useWorkspace } from '../app/workspace'
+import { useNavigate } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useSelector } from '../app/hooks'
 import api from '../configs/api'
@@ -16,7 +18,14 @@ interface Letter {
 export default function CoverLetter() {
   const { token } = useSelector(state => state.auth)
   const [resumes, setResumes] = useState<ResumeListItem[]>([])
-  const [form, setForm] = useState({ resumeId: '', company: '', role: '', description: '' })
+  const { application, setApplication } = useWorkspace()
+  const [source] = useState(application)
+  const navigate = useNavigate()
+  const selected = source?.optimizedResumeId ?? source?.originalResumeId
+  const [form, setForm] = useState({
+    resumeId: selected ?? '', company: '', role: '', description: source?.description ?? '',
+  })
+  useEffect(() => { if (source) setApplication(undefined) }, [source, setApplication])
   const [letter, setLetter] = useState<Letter>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,6 +60,18 @@ export default function CoverLetter() {
     }
   }
 
+  function track() {
+    const sameResume = form.resumeId === selected
+    setApplication({
+      originalResumeId: sameResume ? source?.originalResumeId : form.resumeId,
+      optimizedResumeId: sameResume ? source?.optimizedResumeId : undefined,
+      matchScore: sameResume && form.description === source?.description ? source.matchScore : null,
+      company: form.company, position: form.role, description: form.description,
+      coverLetter: letter?.text ?? '', status: 'prepared',
+    })
+    navigate('/app/job-tracker')
+  }
+
   function download(text: string) {
     const link = document.createElement('a')
     link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }))
@@ -76,13 +97,14 @@ export default function CoverLetter() {
             <label>Job description<textarea rows={8} required maxLength={20000} value={form.description}
               onChange={e => change('description', e.target.value)} /></label>
             <button className="rc-button primary" type="submit">{busy ? 'Drafting…' : 'Draft cover letter'}</button>
+            <button type="button" className="rc-button" disabled={!form.resumeId} onClick={track}>Review in tracker</button>
           </fieldset>
         </form>
       </Panel>
       <Panel title="Your draft">
         <div className="letter-fields">
           {!letter ? <p>Relevant projects, experience and skills will appear here for review.</p> : <>
-            <textarea aria-label="Edit cover letter" rows={18} value={letter.text}
+            <textarea maxLength={20000} aria-label="Edit cover letter" rows={18} value={letter.text}
               onChange={event => setLetter({ ...letter, text: event.target.value })} />
             <div className="rc-actions">
               <button className="rc-button" onClick={() => void copyText(letter.text)}>Copy</button>

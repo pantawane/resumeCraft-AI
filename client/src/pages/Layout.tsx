@@ -39,6 +39,7 @@ function Workspace({ user }: { user: Account }) {
   const [settings, setSettings] = useState(false)
   const [profile, setProfile] = useState<WorkspaceDrafts['profile']>()
   const [savingProfile, setSavingProfile] = useState(false)
+  const [application, setApplication] = useState<WorkspaceDrafts['application']>()
   const [job, setJob] = useState<WorkspaceDrafts['job']>()
   const [query, setQuery] = useState('')
   const title = links.find(([, url]) => url === pathname)?.[0] ??
@@ -74,6 +75,7 @@ function Workspace({ user }: { user: Account }) {
     }
     if (profile && !window.confirm('Discard unsaved profile changes and log out?')) return
     setProfile(undefined)
+    setApplication(undefined)
     setJob(undefined)
     setSettings(false)
     dispatch(logout())
@@ -117,7 +119,7 @@ function Workspace({ user }: { user: Account }) {
         <button className="rc-icon" aria-label={dark ? 'Use light mode' : 'Use dark mode'} onClick={() => setDark(!dark)}>{dark ? <Sun /> : <Moon />}</button>
         <button className="rc-avatar" aria-label="Account preferences" onClick={() => setSettings(true)}>{user.name.slice(0, 1).toUpperCase()}</button>
       </header>
-      <main id="workspace" tabIndex={-1}><Outlet key={user._id + pathname} context={{ profile, setProfile, savingProfile, setSavingProfile, job, setJob } satisfies WorkspaceDrafts} /></main>
+      <main id="workspace" tabIndex={-1}><Outlet key={user._id + pathname} context={{ profile, setProfile, savingProfile, setSavingProfile, job, setJob, application, setApplication } satisfies WorkspaceDrafts} /></main>
     </div>
     {settings && <Modal title="Preferences" close={() => setSettings(false)}>
       <p><strong>{user.name}</strong><br/>{user.email}</p>

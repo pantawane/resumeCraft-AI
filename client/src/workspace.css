@@ -143,3 +143,11 @@
   .rc-main {margin:0}
   .rc-shell {background:white}
 }
+
+.application-fields {display:grid;gap:14px;min-width:0}
+.application-row,.application-row .rc-actions {flex-wrap:wrap;overflow-wrap:anywhere}
+.application-row .rc-actions {margin-top:5px}
+.rc-modal:has(.application-fields) {width:min(620px,92vw);max-height:88dvh}
+@media(max-width:700px) {
+  .application-row>div {flex-basis:100%}
+}

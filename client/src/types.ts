@@ -76,9 +76,10 @@ export interface TemplateProps {
   accentColor: string
 }
 
-export type JobStatus = 'applied' | 'interview' | 'offer' | 'rejected'
+export type JobStatus = 'saved' | 'prepared' | 'assessment' | 'applied' | 'interview' | 'offer' | 'rejected'
 
 export interface Job {
+  __v: number
   _id: string
   company: string
   position: string
@@ -87,6 +88,12 @@ export interface Job {
   notes: string
   jobUrl: string
   createdAt: string
+  appliedDate: string | null
+  description: string
+  coverLetter: string
+  originalResumeId?: string
+  optimizedResumeId?: string
+  matchScore: number | null
   status: JobStatus
 }
 
