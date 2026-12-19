@@ -73,3 +73,45 @@ test('oversized photos return 413 before any provider call', async () => {
   await request(app).put('/api/resumes/update').set(owner)
     .attach('image', Buffer.alloc(5 * 1024 * 1024 + 1), 'photo.png').expect(413);
 });
+
+test('prepared applications preserve private evidence and date the first submission', async () => {
+  const owner = await register('applicant');
+  const other = await register('reader');
+  const create = async () => (await request(app).post('/api/resumes/create').set(owner)
+    .send({}).expect(201)).body.resume._id;
+  const record = { company: 'Studio', position: 'Engineer', status: 'prepared', description: 'React required',
+    matchScore: 0, originalResumeId: await create(), optimizedResumeId: await create(), coverLetter: 'My draft' };
+  const add = (data: object) => request(app).post('/api/jobs/add').set(owner).send(data);
+  await request(app).post('/api/jobs/add').set(other).send(record).expect(404);
+  for (const invalid of [{ matchScore: 101 }, { matchScore: '50' }, { description: '' },
+    { originalResumeId: record.optimizedResumeId }, { notes: [] }, { status: 'invalid' }]) {
+    await add({ ...record, ...invalid }).expect(400);
+  }
+  const { body } = await add(record).expect(201);
+  expect(body.job).toMatchObject({ ...record, appliedDate: null });
+  const jobId = body.job._id;
+  const update = async (data: object) => (await request(app).put('/api/jobs/update').set(owner)
+    .send({ jobId, ...data }).expect(200)).body.job;
+  const submitted = await update({ status: 'applied' });
+  expect(submitted.appliedDate).toBeTruthy();
+  await request(app).put('/api/jobs/update').set(owner)
+    .send({ jobId, __v: body.job.__v, notes: 'Stale change' }).expect(409);
+  expect(await update({ status: 'assessment' })).toMatchObject({ ...submitted, status: 'assessment',
+    updatedAt: expect.any(String), __v: expect.any(Number) });
+  expect((await request(app).get('/api/jobs/all').set(other)).body.jobs).toEqual([]);
+  const summary = await request(app).get('/api/jobs/all?summary=true').set(owner).expect(200);
+  expect(summary.body.jobs[0]).not.toHaveProperty('coverLetter');
+  expect((await update({ description: 'Other role' })).matchScore).toBeNull();
+});
+
+test('a stale stage change cannot undo a newer decision', async () => {
+  const owner = await register('stages');
+  const { body } = await request(app).post('/api/jobs/add').set(owner)
+    .send({ company: 'Team', position: 'Developer', status: 'saved' }).expect(201);
+  const change = (status: string) => request(app).put('/api/jobs/update').set(owner)
+    .send({ jobId: body.job._id, __v: body.job.__v, status });
+  await change('interview').expect(200);
+  await change('prepared').expect(409);
+  const history = await request(app).get('/api/jobs/all').set(owner).expect(200);
+  expect(history.body.jobs[0].status).toBe('interview');
+});

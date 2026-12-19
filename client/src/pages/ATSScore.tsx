@@ -96,7 +96,7 @@ function Details({ item, health }: { item: Report; health: boolean }) {
 }
 
 export default function ATSScore() {
-  const { job, setJob } = useWorkspace()
+  const { job, setJob, setApplication } = useWorkspace()
   const { token } = useSelector(state => state.auth)
   const [mode, setMode] = useState<Mode>(job?.selected ? 'match' : 'health')
   const [description, setDescription] = useState(job?.prompt ?? '')
@@ -203,6 +203,9 @@ export default function ATSScore() {
       </Panel>}
       {mode !== 'health' && current?.score != null && <div className="rc-actions">
         <button className="rc-button primary" onClick={() => setOptimizing(true)}>Optimize with evidence</button>
+        <Link className="rc-button" to="/app/cover-letter" onClick={() => setApplication({
+          originalResumeId: current.id, matchScore: current.score, description,
+        })}>Prepare application</Link>
         <span>Review changes to {current.title} before saving a private copy.</span>
       </div>}
       <Details item={result.reports[selected]} health={mode === 'health'} />

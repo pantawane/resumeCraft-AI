@@ -1,3 +1,4 @@
+import { useWorkspace } from '../app/workspace'
 import TecnoExport from './TecnoExport'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -52,6 +53,7 @@ function request(token: string | null, resumeId: string, description: string,
 
 export default function Optimizer({ resumeId, description, close, onSaved }: Props) {
   const { token } = useSelector(state => state.auth)
+  const { setApplication } = useWorkspace()
   const [source, setSource] = useState(resumeId)
   const [review, setReview] = useState<Review>()
   const [history, setHistory] = useState<Choice[]>([empty])
@@ -101,7 +103,10 @@ export default function Optimizer({ resumeId, description, close, onSaved }: Pro
       <p>Only a new private copy is saved. Your source stays unchanged. Leaving discards unsaved choices.</p></div>
     {busy && <p role="status">Checking evidence and scoring the preview…</p>}
     {error && <p className="match-warning" role="alert">{error}</p>}
-    {saved && <p role="status">Private copy saved. <Link className="rc-link" to={'/app/builder/' + saved}>Open saved resume</Link></p>}
+    {saved && <p role="status" className="rc-actions">Private copy saved. <Link className="rc-link" to={'/app/builder/' + saved}>Open saved resume</Link>{' '}
+      <Link className="rc-button primary" to="/app/cover-letter" onClick={() => setApplication({
+        originalResumeId: source, optimizedResumeId: saved, description, matchScore: after.score,
+      })}>Prepare application</Link></p>}
     {review && <fieldset disabled={busy} className="opt-layout">
       <div className="rc-panel opt-tools rc-actions">
         <strong>Match {before.score ?? '—'} → {after.score ?? '—'}</strong>

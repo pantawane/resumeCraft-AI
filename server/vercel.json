@@ -28,7 +28,9 @@
       "v2/personal-retrieval": false,
       "v2/evidence-optimizer": false,
       "v2/document-service": false,
-      "v2/tecnoai-documents": false
+      "v2/tecnoai-documents": false,
+      "v2/application-history": false,
+      "v2/release-integration": false
     }
   }
 }

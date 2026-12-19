@@ -24,13 +24,18 @@ const jobApplicationSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ["applied", "interview", "offer", "rejected"],
+    enum: ["saved", "prepared", "assessment", "applied", "interview", "offer", "rejected"],
     default: "applied",
   },
   appliedDate: {
     type: Date,
-    default: Date.now,
+    default: null,
   },
+  description: { type: String, default: "" },
+  coverLetter: { type: String, default: "" },
+  originalResumeId: { type: mongoose.Schema.Types.ObjectId, ref: "Resume" },
+  optimizedResumeId: { type: mongoose.Schema.Types.ObjectId, ref: "Resume" },
+  matchScore: { type: Number, min: 0, max: 100, default: null },
   notes: {
     type: String,
     default: "",
@@ -39,6 +44,6 @@ const jobApplicationSchema = new mongoose.Schema({
     type: String,
     default: "",
   },
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 export default mongoose.model("JobApplication", jobApplicationSchema);

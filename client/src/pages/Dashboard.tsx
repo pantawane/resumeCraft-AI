@@ -23,7 +23,7 @@ export default function Dashboard() {
   const library = pathname === '/app/resumes' || pathname === '/app/editor'
   const query = params.get('q') ?? ''
   const [resumes, setResumes] = useState<ResumeListItem[]>()
-  const [jobs, setJobs] = useState<Job[]>()
+  const [jobs, setJobs] = useState<Pick<Job, '_id' | 'company' | 'position' | 'status' | 'createdAt'>[]>()
   const [failed, setFailed] = useState(false)
   const { setJob } = useWorkspace()
   const [prompt, setPrompt] = useState('')
@@ -45,7 +45,7 @@ export default function Dashboard() {
     api.get<{ resumes: ResumeListItem[] }>('/api/users/resumes', config)
       .then(({ data }) => setResumes(data.resumes.slice().sort((a,b) => b.updatedAt.localeCompare(a.updatedAt))))
       .catch(fail)
-    if (overview) api.get<{ jobs: Job[] }>('/api/jobs/all', config)
+    if (overview) api.get<{ jobs: NonNullable<typeof jobs> }>('/api/jobs/all?summary=true', config)
       .then(({ data }) => setJobs(data.jobs.slice().sort((a,b) => b.createdAt.localeCompare(a.createdAt))))
       .catch(fail)
     return () => controller.abort()
