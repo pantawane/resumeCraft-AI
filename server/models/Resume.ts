@@ -17,6 +17,7 @@ const ResumeSchema = new mongoose.Schema({
         phone: {type: String, default: ''},
         location: {type: String, default: ''},
         linkedin: {type: String, default: ''},
+        coding_profile: {type: String},
         website: {type: String, default: ''},
     },
     experience: [
@@ -33,6 +34,9 @@ const ResumeSchema = new mongoose.Schema({
         {
             name: {type: String},
             type: {type: String},
+            repository: {type: String},
+            tests_url: {type: String},
+            demo: {type: String},
             description: {type: String},
         }
     ],

@@ -10,6 +10,7 @@ import protect from './middleware/authMiddleware.js';
 import userRouter from "./routes/userRoutes.js";
 import resumeRouter from "./routes/resumeRoutes.js";
 import aiRouter from "./routes/aiRoutes.js";
+import documentRouter from './routes/documentRoutes.js';
 import optimizerRouter from './routes/optimizerRoutes.js';
 import matchingRouter from './routes/matchingRoutes.js';
 import profileRouter from './routes/profileRoutes.js';
@@ -75,6 +76,7 @@ app.use('/api/ai', protect, aiLimiter, (req, res, next) => {
 }, aiRouter);
 app.use("/api/jobs", jobRouter);
 app.use('/api/profile', protect, profileRouter);
+app.use('/api/documents', protect, documentRouter);
 app.use('/api/optimizer', protect, optimizerRouter);
 app.use('/api/matching', protect, matchingRouter);
 

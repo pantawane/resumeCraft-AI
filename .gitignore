@@ -9,6 +9,7 @@ coverage/
 *.pdf
 *.zip
 *.tex
+!/matching/tecnoai.tex
 
 .local-data/
 
