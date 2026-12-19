@@ -1,3 +1,4 @@
+import TecnoExport from '../components/TecnoExport'
 import { errorMessage } from '../utils/errorMessage'
 import type { Resume } from '../types'
 import { useEffect, useState } from 'react'
@@ -269,6 +270,7 @@ const ResumeEditor = ({ resumeId }: { resumeId: string }) => {
                 </div>
               </div>
 
+            <TecnoExport resume={resumeData} />
             <ResumePreview data={resumeData} template={resumeData.template}
             accentColor={resumeData.accent_color} />
           </div>

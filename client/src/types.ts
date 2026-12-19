@@ -17,6 +17,7 @@ export interface PersonalInfo {
   location: string
   linkedin: string
   website: string
+  coding_profile?: string
   image?: string | File
 }
 
@@ -38,6 +39,9 @@ export interface Education {
 }
 
 export interface Project {
+  repository?: string
+  demo?: string
+  tests_url?: string
   name: string
   type: string
   description: string

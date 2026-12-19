@@ -62,6 +62,12 @@ const ProjectForm = ({data, onChange}: EditProps<Project[]>) => {
                             <input value={project.type || ""} onChange={(e)=>updateProject(index, "type", e.target.value)}
                              type="text" placeholder='Project Type' className='px-3 py-2 text-sm rounded-lg'/>
 
+                            <input type="url" aria-label="Repository URL" placeholder="Repository URL"
+                              value={project.repository ?? ''} onChange={e => updateProject(index, 'repository', e.target.value)} />
+                            <input type="url" aria-label="Live demo URL" placeholder="Live demo URL"
+                              value={project.demo ?? ''} onChange={e => updateProject(index, 'demo', e.target.value)} />
+                            <input type="url" aria-label="Test suite URL" placeholder="Test suite URL"
+                              value={project.tests_url ?? ''} onChange={e => updateProject(index, 'tests_url', e.target.value)} />
                             <textarea rows={4} value={project.description || ""} onChange={(e)=>updateProject(index, "description", e.target.value)}
                              placeholder='Describe your projects...' className='w-full px-3 py-2 text-sm rounded-lg resize-none'/>
 
