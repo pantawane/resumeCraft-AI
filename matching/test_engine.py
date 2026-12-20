@@ -48,6 +48,33 @@ class Rules(unittest.TestCase):
         self.assertEqual(job.years[0][:2], (3, {"Java", "SQL"}))
         self.assertTrue(job.education)
 
+    def test_degree_alternatives_and_minimums(self):
+        for requirement, expected in [
+            ("Bachelor’s, Master’s, or PhD program in Computer Science", 100),
+            ("Bachelor's, Master's or PhD in Computer Science", 100),
+            ("B.Tech / M.Tech degree", 100),
+            ("Master's or PhD degree in Computer Science", 0),
+            ("Bachelor's and Master's degrees", 0),
+            ("Master's degree required, bachelor's degree insufficient", 0),
+        ]:
+            with self.subTest(requirement=requirement):
+                report = match(JOB + "\nRequired: " + requirement)
+                education = next(f for f in report["factors"] if f["label"] == "Education")
+                self.assertEqual(education["score"], expected)
+
+    def test_degree_is_not_a_responsibility(self):
+        duty = "Build and test customer-facing APIs."
+        for heading in ["About you:", ""]:
+            with self.subTest(heading=heading):
+                job = parse_job(f"What you’ll do:\n{duty}\n{heading}\n"
+                                "Bachelor’s, Master’s, or PhD program in Computer Science.\n"
+                                "Required: Experience with React and Python.")
+                self.assertTrue(job.education)
+                self.assertNotIn(job.education[0], job.tasks)
+                if heading:
+                    self.assertEqual(job.tasks, [duty])
+                self.assertTrue({"React", "Python"} <= job.required)
+
     def test_degree_subjects_do_not_create_skills(self):
         report = match("Currently pursuing a Bachelor degree in Computer Science, AI or Software Engineering.")
         self.assertIsNone(report["score"])

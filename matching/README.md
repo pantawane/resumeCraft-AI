@@ -37,7 +37,7 @@ Open ATS Reports while signed in. Use saved resume versions in My Resumes.
 | Responsibility alignment | 15 | Mean best cosine similarity between each duty and the available work or project examples, clipped to 0–1 |
 | Preferred skills | 10 | Fraction of optional terms supported |
 | Seniority | 10 | Lowest documented fraction of stated minimum years, capped at 100%. Overlapping calendar months count once per requirement |
-| Education | 5 | Recognized level compared with the stated degree level. Check subject and completion manually |
+| Education | 5 | Recognized level compared with the lowest accepted degree in an alternative list such as “Bachelor’s, Master’s, or PhD”. Education requirements are excluded from responsibility matching. Check subject and completion manually |
 | Structured resume quality | 5 | Resume health percentage |
 
 Each active factor is scored from 0 to 100. Divide the sum of weighted factor scores by the active weights. Absent qualifications or unavailable inputs are marked unscored where appropriate. Missing skill evidence counts against coverage. A stated minimum with no documented months earns zero seniority credit and prompts review. Unknown degree levels trigger review. Active weights can differ across resumes, so compare the breakdowns. The 75-point application guidance threshold is an initial heuristic. No score estimates an acceptance probability.

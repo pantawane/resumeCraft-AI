@@ -52,6 +52,23 @@ def degree_level(text):
     return 0
 
 
+def minimum_degree(requirements):
+    """Resolve degree alternatives without splitting unrelated commas or conjunctions."""
+    levels = []
+    for requirement in requirements:
+        options = re.split(r"\bor\b|/", requirement, flags=re.I)
+        for index, option in enumerate(options):
+            # A list like "Bachelor's, Master's, or PhD" leaves two degrees
+            # together before "or". Only expand a list ending in a degree.
+            entries = option.rstrip(" ,").split(",")
+            if (index + 1 < len(options) and degree_level(options[index + 1])
+                    and all(degree_level(entry) for entry in entries)):
+                levels.extend(degree_level(entry) for entry in entries)
+            else:
+                levels.append(degree_level(option))
+    return min(filter(bool, levels), default=0)
+
+
 def score(resume, job: Job | None, as_of, encode):
     quality, checks = health(resume)
     evidence = resume["evidence"]
@@ -139,8 +156,7 @@ def score(resume, job: Job | None, as_of, encode):
            "; ".join(descriptions) or "No minimum years extracted.")
 
     degree = degree_level(" ".join(resume["education"]))
-    levels = [degree_level(option) for option in re.split(r"\bor\b|/", " ".join(job.education), flags=re.I)]
-    minimum = min((value for value in levels if value), default=0)
+    minimum = minimum_degree(job.education)
     level = None
     education_reason = "No degree requirement extracted."
     if job.education:
