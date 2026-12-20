@@ -44,7 +44,7 @@ def parse_job(text: str) -> Job:
         if len(head.split()) <= 5 and not rest.strip() and not skills(head) and not YEARS.search(head) and not DEGREE.search(head):
             if OPTIONAL.search(head):
                 section = "preferred"
-            elif REQUIRED.search(head) or re.search(r"qualifications|technical skills", head, re.I):
+            elif REQUIRED.search(head) or re.search(r"qualifications|technical skills|^about you$", head, re.I):
                 section = "required"
             elif re.search(r"responsibilities|duties|what you.ll do", head, re.I):
                 section = "tasks"
@@ -65,7 +65,8 @@ def parse_job(text: str) -> Job:
             job.preferred.update(tags)
             continue
         job.required.update(tags)
-        if (section == "tasks" or TASK.search(content)) and len(content.split()) >= 4 and not YEARS.search(content):
+        if ((section == "tasks" or TASK.search(content)) and not academic
+                and len(content.split()) >= 4 and not YEARS.search(content)):
             job.tasks.append(content[:500])
         for match in YEARS.finditer(line):
             if int(match[1]) and not re.search(r"duration|since|ago|established", line, re.I):
