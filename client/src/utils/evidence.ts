@@ -1,13 +1,21 @@
 export const categories = ['Personal details', 'Education', 'Experience', 'Internships', 'Technical skills',
   'Projects', 'Certifications', 'Achievements', 'Professional summaries', 'Other'] as const
 export type Category = typeof categories[number]
+export interface SourceLayout {
+  source: string
+  order: number
+  links?: string[]
+  group?: string
+}
 export interface Claim {
+  layout?: SourceLayout[]
   category: Category
   text: string
   sources: string[]
   status: 'pending' | 'verified' | 'excluded'
 }
 export interface Profile {
+  imported?: string[]
   claims: Claim[]
   revision: number
 }
@@ -47,19 +55,27 @@ function skillList(text: string) {
   return parts.map(part => part.trim()).filter(Boolean)
 }
 
-export function extractClaims(text: string, source: string): Claim[] {
+export function extractClaims(text: string, source: string, linkRows?: Map<string, string[]>): Claim[] {
   const entries: Claim[] = []
   let category: Category = 'Personal details'
   let pending = ''
   let project = ''
   let inBullet = false
-  function add(value: string) {
-    if (value) entries.push({ text: value, category, sources: [source], status: 'pending' })
+  function add(value: string, group?: string) {
+    if (!value) return
+    const entry: Claim = { text: value, category, sources: [source], status: 'pending' }
+    if (linkRows) {
+      const links = category === 'Projects' ? linkRows.get(value) : undefined
+      entry.layout = [{ source, order: entries.length, links, group }]
+    }
+    entries.push(entry)
   }
   function flush() {
     if (!pending) return
-    if (category === 'Technical skills') skillList(pending).forEach(add)
-    else if (category === 'Projects' && project && inBullet) add(project + ': ' + pending)
+    if (category === 'Technical skills') {
+      const group = pending.match(/^([^:]{1,45}):/)?.[1].trim()
+      skillList(pending).forEach(skill => add(skill, group))
+    } else if (category === 'Projects' && project && inBullet) add(project + ': ' + pending)
     else add(pending)
     pending = ''
     inBullet = false
@@ -92,7 +108,7 @@ export function extractClaims(text: string, source: string): Claim[] {
       continue
     }
     flush()
-    if (category === 'Personal details') line.split(/\s*\|\s*/).forEach(add)
+    if (category === 'Personal details') line.split(/\s*\|\s*/).forEach(part => add(part))
     else {
       if (!marked && category === 'Projects' && /\s[—–]\s/.test(line)) project = ''
       pending = line
@@ -113,7 +129,13 @@ export function mergeClaims(current: Claim[], incoming: Claim[]) {
     const previous = map.get(key(item))
     const sources = [...new Set([...(previous?.sources ?? []), ...item.sources])]
     if (sources.length > 100 || item.text.length > 2000) throw new Error('Entry exceeds 100 sources or 2,000 characters.')
-    map.set(key(item), { ...(previous ?? item), sources })
+    const merged = { ...(previous ?? item), sources }
+    if (item.layout) {
+      const layout = new Map(previous?.layout?.map(row => [row.source, row]))
+      for (const row of item.layout) layout.set(row.source, row)
+      merged.layout = [...layout.values()]
+    }
+    map.set(key(item), merged)
   }
   if (map.size > 2000) throw new Error('Profile limit reached. Import fewer files or remove unused entries.')
   return [...map.values()]

@@ -63,3 +63,11 @@ test('no automatic assignment to a project after a different unrecognized title'
   const rows = extractClaims('Projects\nDemo — Web app GitHub\n• Built a form.\nOther — Service\n• Added tests.', 'sample.pdf')
   assert.equal(rows.at(-1)?.text, 'Added tests.')
 })
+
+test('import preserves ordering and skill labels independently for shared claims', () => {
+  const a = extractClaims('Technical Skills\nLanguages: SQL, Python', 'one.pdf', new Map())
+  const b = extractClaims('Technical Skills\nData: Python, SQL', 'two.pdf', new Map())
+  const sql = mergeClaims(a, b).find(row => row.text === 'SQL')
+  assert.deepEqual(sql?.layout?.map(row => [row.source, row.order, row.group]),
+    [['one.pdf', 0, 'Languages'], ['two.pdf', 1, 'Data']])
+})

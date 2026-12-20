@@ -119,7 +119,10 @@ def check_journey(browser, context, root, api):
     with page.expect_response(lambda r: r.url.endswith('/profile') and r.request.method == 'PUT') as save:
         button('Save profile').click()
     assert save.value.ok
-    print('PASS import and verify')
+    expect(page.get_by_role('link', name='Edit sample', exact=True)).to_be_visible()
+    button('Create missing drafts').click()
+    expect(page.get_by_text('0 created · 1 existing')).to_be_visible()
+    print('PASS import, verify and repeat draft creation')
 
     page.goto(root + '/app/ats-score')
     expect(button('Rank resumes')).to_be_visible()
@@ -127,6 +130,7 @@ def check_journey(browser, context, root, api):
     button('Analyze resumes').click()
     expect(page.get_by_text('Structured resume health')).to_be_visible(timeout=65000)
     button('Rank resumes').click()
+    page.get_by_role('checkbox', name='sample', exact=True).uncheck()
     jd = 'Required: React.js, TypeScript and Docker.\nResponsibilities: Build reliable APIs and deliver accessible web applications.\nPreferred: PostgreSQL and AWS.'
     page.get_by_label('Job description').fill(jd)
     with page.expect_response(lambda r: r.url.endswith('/matching/analyze') and r.request.method == 'POST', timeout=70000) as rank:

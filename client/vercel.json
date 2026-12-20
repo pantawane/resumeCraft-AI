@@ -23,7 +23,11 @@
       "v2/document-service": false,
       "v2/tecnoai-documents": false,
       "v2/application-history": false,
-      "v2/release-integration": false
+      "v2/release-integration": false,
+      "v2/profile-resume-import": false,
+      "v2/account-editor-fixes": false,
+      "v2/degree-requirements": false,
+      "v2/verified-tailoring": false
     }
   }
 }

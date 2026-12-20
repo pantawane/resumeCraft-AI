@@ -10,7 +10,7 @@ The live link above serves the deployed version. V2 is a local review build. See
 
 [Landing page](docs/integration/home.png) · [Mobile sign-up](docs/integration/signup.png) · [Optimizer](docs/integration/optimizer.png) · [Tracker](docs/integration/tracker.png)
 
-1. Create a saved resume in My Resumes. Import text PDFs separately in Master Profile and review the extracted claims.
+1. Open Master Profile, select your text PDFs together, review entries and click **Save profile**. Each distinct PDF filename creates one editable private TecnoAI draft under My Resumes. For an already saved profile, choose **Create missing drafts**. No external provider is needed.
 2. Paste a job description in ATS Reports and compare saved versions. Choose **Prepare application** directly or optimize, review the score change and save a private copy first.
 3. Check the selected version in Cover Letters. Draft and edit a letter if needed. **Review in tracker** opens a draft. **Save application** persists it. A URL pasted on Overview starts a saved job without fetching the site.
 4. Change the stage after you apply. Open **Details** for the job description, letter and interview notes. The tracker does not submit applications.
@@ -104,6 +104,10 @@ The React client calls Express through Axios. Express authenticates requests, en
 ## API Reference
 
 ### Master Profile
+
+Saving an import records the original order, skill labels and recognized project links alongside the evidence. The browser then requests drafts for the imported filenames. POST /api/profile/resumes takes a saved revision and up to 30 source filenames. It reads only the signed-in account's saved claims. A stale revision returns 409. New drafts return 201 and retries return 200. Existing drafts retain edits. A retry after a partially completed batch is safe.
+
+Use a different filename for a different resume. Pending text is copied for review without verification. Excluded entries are omitted at creation. Later profile changes do not update existing copies. Older imports without layout metadata can lose ordering and hidden link targets. The parser targets TecnoAI-style headings and dates. Review contacts, project boundaries, education and dates before applying. Scanned images require OCR. The native editor preview and PDF use TecnoAI. Public web previews use the HTML fallback.
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|

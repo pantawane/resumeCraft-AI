@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useWorkspace } from '../app/workspace'
 import { useEffect, useRef, useState } from 'react'
 import { Check, CircleAlert, FileUp, Pencil, Plus, Save, Trash2 } from 'lucide-react'
@@ -8,6 +9,11 @@ import api from '../configs/api'
 import { categories, conflicts, mergeClaims, type Category, type Claim, type Profile } from '../utils/evidence'
 import { readSources } from '../utils/readSources'
 import { errorMessage } from '../utils/errorMessage'
+
+interface DraftResult {
+  drafts: { id: string; title: string; created: boolean }[]
+  skipped: string[]
+}
 
 export default function MasterProfile() {
   const { token } = useSelector(state => state.auth)
@@ -23,6 +29,7 @@ export default function MasterProfile() {
   const [filter, setFilter] = useState('All')
   const [category, setCategory] = useState('')
   const [query, setQuery] = useState('')
+  const [result, setResult] = useState<DraftResult>()
   const [report, setReport] = useState('')
   const [editing, setEditing] = useState<{ claim?: Claim }>()
   const [page, setPage] = useState(0)
@@ -39,6 +46,7 @@ export default function MasterProfile() {
   const claims = profile?.claims ?? []
   const flagged = conflicts(claims)
   const sources = new Set(claims.flatMap(item => item.sources))
+  const pdfs = [...sources].filter(name => /\.pdf$/i.test(name))
   const visible = claims.filter(item =>
     (!category || item.category === category) &&
     (filter === 'All' || (filter === 'Conflicts' ? flagged.has(item) : item.status === filter.toLowerCase())) &&
@@ -51,15 +59,35 @@ export default function MasterProfile() {
     setDraft({ ...profile, claims: items })
   }
 
+  async function createDrafts(revision: number, names: string[]) {
+    setSavingProfile(true)
+    setResult(undefined)
+    const combined: DraftResult = { drafts: [], skipped: [] }
+    try {
+      for (let i = 0; i < names.length; i += 30) {
+        const { data } = await api.post<DraftResult>('/api/profile/resumes',
+          { revision, sources: names.slice(i, i + 30) }, { headers: { Authorization: 'Bearer ' + token } })
+        combined.drafts.push(...data.drafts)
+        combined.skipped.push(...data.skipped)
+      }
+      setResult(combined)
+    } catch (err) {
+      setReport('Profile saved. Retry creating drafts below. ' + errorMessage(err))
+    } finally {
+      setSavingProfile(false)
+    }
+  }
+
   async function save() {
     if (busy || !draft) return
     setSavingProfile(true)
     try {
-      const { data } = await api.put<Profile>('/api/profile', profile, { headers: { Authorization: 'Bearer ' + token } })
+      const { data } = await api.put<Profile>('/api/profile', { revision: draft.revision, claims: draft.claims }, { headers: { Authorization: 'Bearer ' + token } })
       setSaved(data)
       setDraft(undefined)
       setReport("")
       toast.success('Profile saved')
+      if (draft.imported?.length) await createDrafts(data.revision, draft.imported)
     } catch (err) {
       toast.error(errorMessage(err))
     } finally {
@@ -78,7 +106,11 @@ export default function MasterProfile() {
       if (controller.signal.aborted) return
       const next = mergeClaims(claims, entries)
       const added = next.length - claims.length
-      if (entries.length) update(next)
+      if (entries.length && profile) {
+        const imported = [...new Set([...(profile.imported ?? []), ...entries.flatMap(entry => entry.sources)])]
+        setDraft({ ...profile, claims: next, imported })
+        setResult(undefined)
+      }
       setReport(added + ' new entries · ' + (entries.length - added) + ' duplicates combined · ' + skipped.length + ' skipped. ' + skipped.join(' · '))
       setPage(0)
       setFilter('All')
@@ -100,7 +132,7 @@ export default function MasterProfile() {
     const section = form.get('category') as Category
     if (!text || !source) return toast.error('Enter the statement and its source')
     const sources = editing?.claim ? [...new Set([...editing.claim.sources, 'Manual edit'])] : [source]
-    const item: Claim = { text, category: section, sources, status: 'pending' }
+    const item: Claim = { text, category: section, sources, status: 'pending', layout: editing?.claim?.layout }
     try {
       const existing = claims.filter(row => row !== editing?.claim)
       const next = mergeClaims(existing, [item])
@@ -123,13 +155,28 @@ export default function MasterProfile() {
     <section className="rc-panel rc-import">
       <FileUp /><div><h2>Import resume PDFs</h2>
         <p>Select up to 30 text PDFs, 8 MB and 10 pages each. Extract ZIP files first.</p>
-        <p>Files stay on this device. Saving sends entries and source names to your account.</p>
+        <p>Save profile creates one private TecnoAI draft per new PDF filename. Use distinct names for different versions.</p>
+        <p>PDFs stay on this device. Entries, order, project links and filenames are saved to your account.</p>
       </div>
       <button className="rc-button" disabled={!!busy} onClick={() => document.getElementById('sources')?.click()}>Select PDFs</button>
       <input id="sources" aria-label="Resume PDFs" hidden multiple type="file" accept="application/pdf" disabled={!!busy}
         onChange={e => { void importFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
     </section>
     {(busy || report || dirty) && <div role="status">{busy || report} {dirty && <strong>Unsaved changes</strong>}</div>}
+    {!!pdfs.length && <Panel title="Editable TecnoAI resumes" action={<Link className="rc-link" to="/app/resumes">My Resumes</Link>}>
+      <div className="rc-empty">
+        <p>Drafts include pending entries from each original PDF. Excluded entries are skipped.
+          Review dates, links and section assignments before applying. Existing drafts keep your edits.</p>
+        {!dirty && <button className="rc-button" disabled={!!busy}
+          onClick={() => createDrafts(profile.revision, pdfs)}>Create missing drafts</button>}
+        {result && !dirty && <div role="status">
+          <p>{result.drafts.filter(row => row.created).length} created · {result.drafts.filter(row => !row.created).length} existing</p>
+          {result.skipped.length > 0 && <p>Insufficient evidence for {result.skipped.join(', ')}</p>}
+          {result.drafts.map(row => <div key={row.id}><Link className="rc-link"
+            to={'/app/builder/' + row.id}>Edit {row.title}</Link></div>)}
+        </div>}
+      </div>
+    </Panel>}
     <Panel title={'Evidence · ' + claims.length} action={<span>{sources.size} sources · {claims.filter(c => c.status === 'verified' && !flagged.has(c)).length} verified</span>}>
       <div className="rc-filters">
         <input aria-label="Search evidence" placeholder="Search entries or sources" value={query} onChange={e => { setQuery(e.target.value); setPage(0) }} />

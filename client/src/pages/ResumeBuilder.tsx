@@ -39,6 +39,7 @@ const ResumeEditor = ({ resumeId }: { resumeId: string }) => {
     { id: "education", name: "Education", icon: GraduationCap },
     { id: "projects", name: "Projects", icon: FolderIcon },
     { id: "skills", name: "Skills", icon: Sparkles },
+    { id: "achievements", name: "Achievements", icon: FileText },
   ]
 
   const activeSection = sections[activeSectionIndex];
@@ -227,6 +228,15 @@ const ResumeEditor = ({ resumeId }: { resumeId: string }) => {
                   data={resumeData.project}
                   onChange={(data)=> patchResume({ project: data })} />
                 )}
+                {activeSection.id === 'achievements' && <div className="space-y-3">
+                  <h3>Achievements and certifications</h3>
+                  <label>One entry per line
+                    <textarea rows={9} className="w-full p-3 text-sm"
+                      value={(resumeData.achievements ?? []).map(row => [row.title, row.description].filter(Boolean).join(': ')).join('\n')}
+                      onChange={event => patchResume({ achievements: event.target.value.split('\n')
+                        .map(description => ({ title: '', description })) })} />
+                  </label>
+                </div>}
                 {activeSection.id === 'skills' && (
                   <SkillsForm
                   data={resumeData.skills}
@@ -262,17 +272,17 @@ const ResumeEditor = ({ resumeId }: { resumeId: string }) => {
                     <EyeOffIcon className='size-4'/>}
                     {resumeData.public ? 'Public' : 'Private'}
                   </button>
-                  <button onClick={downloadResume} className='flex items-center gap-2 px-6 py-2 text-xs
+                  {resumeData.template !== 'tecnoai' && <button onClick={downloadResume} className='flex items-center gap-2 px-6 py-2 text-xs
                   bg-gradient-to-br from-green-100 to-green-200 text-green-600
                   rounded-lg ring-green-300 hover:ring transition-colors'>
                     <DownloadIcon className='size-4'/> Download
-                  </button>
+                  </button>}
                 </div>
               </div>
 
-            <TecnoExport resume={resumeData} />
-            <ResumePreview data={resumeData} template={resumeData.template}
-            accentColor={resumeData.accent_color} />
+            <TecnoExport key={resumeData.template} resume={resumeData} />
+            {resumeData.template !== 'tecnoai' && <ResumePreview data={resumeData} template={resumeData.template}
+            accentColor={resumeData.accent_color} />}
           </div>
         </div>
       </div>

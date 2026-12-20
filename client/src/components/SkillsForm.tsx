@@ -3,6 +3,7 @@ import { Plus, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 
 const SkillsForm = ({data, onChange}: EditProps<string[]>) => {
+    const [grouped] = useState(() => data.some(skill => skill.includes(':')))
     const [newSkill, setNewSkill] = useState("")
 
     const addSkill = () => {
@@ -51,7 +52,9 @@ const SkillsForm = ({data, onChange}: EditProps<string[]>) => {
                 {data.map((skill, index)=>(
                     <span key={index} className='flex items-center gap-1 px-3 py-1
                     bg-blue-100 text-blue-800 rounded-full text-sm'>
-                        {skill}
+                        {grouped ? <textarea aria-label={'Skill group ' + (index + 1)}
+                          className="w-full p-2" rows={3} value={skill}
+                          onChange={event => onChange(data.map((value, i) => i === index ? event.target.value : value))} /> : skill}
                         <button onClick={()=> removeSkill(index)} className='ml-1
                         hover:bg-blue-200 rounded-full p-0.5 transition-colors'>
                             <X className='w-3 h-3'/>
