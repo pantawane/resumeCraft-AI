@@ -3,7 +3,7 @@ import { categories, local, MatcherError, retrieval } from '../controllers/local
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
-import { isLocal, isTest } from '../configs/runtime.js';
+import { workersEnabled } from '../configs/runtime.js';
 import { applyVerified, recommend, searchText } from '../controllers/optimizer.js';
 import { validResult } from '../controllers/matchingResults.js';
 import Resume from '../models/Resume.js';
@@ -15,7 +15,7 @@ router.post('/automatic', automatic);
 
 router.post('/', async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
-  if (!isLocal && !isTest) return res.status(503).json({ message: 'Optimization requires local mode.' });
+  if (!workersEnabled) return res.status(503).json({ message: 'Optimization requires local mode.' });
   const { resumeId, description, selected = [], revision, save = false } = req.body ?? {};
   if (typeof resumeId !== 'string' || !isObjectIdOrHexString(resumeId) ||
       typeof description !== 'string' || !description.trim() || description.length > 20000 ||

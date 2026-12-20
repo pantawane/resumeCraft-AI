@@ -2,7 +2,7 @@ import { candidatePlans, projectLines, removeRepeatedCount } from './candidatePl
 import { createHash } from 'node:crypto';
 import type { StoredResume } from '../types/http.js';
 import type { Request, Response } from 'express';
-import { isLocal, isTest } from '../configs/runtime.js';
+import { workersEnabled } from '../configs/runtime.js';
 import Resume from '../models/Resume.js';
 import { Profile } from '../routes/profileRoutes.js';
 import { toInput } from '../routes/matchingRoutes.js';
@@ -53,7 +53,7 @@ async function checkPage(draft: InstanceType<typeof Resume>) {
 
 export async function automatic(req: Request, res: Response) {
   res.set('Cache-Control', 'private, no-store');
-  if (!isLocal && !isTest) return res.status(503).json({ message: 'Automatic tailoring requires local mode.' });
+  if (!workersEnabled) return res.status(503).json({ message: 'Automatic tailoring requires local mode.' });
   const userId = req.userId;
   if (!userId) return res.sendStatus(401);
   const description = typeof req.body?.description === 'string' ? req.body.description.trim() : '';

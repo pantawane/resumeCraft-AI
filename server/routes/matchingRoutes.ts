@@ -1,8 +1,9 @@
+import { workerTarget } from '../configs/workers.js';
 import { validResult } from '../controllers/matchingResults.js';
 import { Router } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
 import Resume from '../models/Resume.js';
-import { isLocal, isTest } from '../configs/runtime.js';
+import { workersEnabled } from '../configs/runtime.js';
 import type { StoredResume } from '../types/http.js';
 
 const router = Router();
@@ -34,7 +35,7 @@ export function toInput(row: StoredResume & { _id: unknown }) {
 
 router.post('/analyze', async (req, res) => {
   res.set('Cache-Control', 'private, no-store');
-  if (!isLocal && !isTest) return res.status(503).json({ message: 'Local matching is not enabled on this host.' });
+  if (!workersEnabled) return res.status(503).json({ message: 'Local matching is not enabled on this host.' });
   const { mode, resumeIds, description = '' } = req.body ?? {};
   if (!['health', 'match', 'rank', 'compare'].includes(mode) ||
       typeof description !== 'string' || description.length > 20000 ||
@@ -50,9 +51,10 @@ router.post('/analyze', async (req, res) => {
     return res.status(404).json({ message: 'A selected resume is unavailable.' });
   }
   try {
-    const result = await fetch('http://127.0.0.1:8014/score', {
+    const { url, headers } = workerTarget('score');
+    const result = await fetch(url, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60000),
-      headers: { 'Content-Type': 'application/json', 'X-ResumeCraft': 'local-v1' },
+      headers,
       body: JSON.stringify({ mode, resumes: resumeIds.map(id => byId.get(id)),
         description: mode === 'health' ? '' : description.trim(), asOf: new Date().toISOString().slice(0, 7) }),
     });
@@ -68,7 +70,7 @@ router.post('/analyze', async (req, res) => {
     if (error instanceof Error && error.name === 'TimeoutError') {
       return res.status(504).json({ message: 'Matching timed out. Try fewer resumes.' });
     }
-    return res.status(503).json({ message: 'Start the local matching service on port 8014 and try again.' });
+    return res.status(503).json({ message: 'Matching service unavailable. Try again shortly.' });
   }
 });
 

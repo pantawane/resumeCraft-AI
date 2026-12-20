@@ -1,8 +1,8 @@
 name: resumecraft-phase2
 services:
-  matcher:
+  matcher: &worker
     build: ./matching
-    networks: [private]
+    networks: [matching]
     secrets: [matcher_token]
     read_only: true
     tmpfs:
@@ -18,11 +18,65 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
+  renderer:
+    <<: *worker
+    build:
+      context: ./matching
+      dockerfile: Dockerfile.documents
+      additional_contexts:
+        texassets: ./.local-data/texstage
+    networks: [documents]
+    secrets: [renderer_token]
+    tmpfs:
+      - /tmp:size=128m,noexec,nosuid,nodev
+  mongo:
+    image: mongo:7
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25", "--bind_ip_all"]
+    networks: [database]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_admin
+    secrets: [mongo_admin, mongo_password]
+    tmpfs:
+      - /data/db:size=768m
+      - /data/configdb:size=32m
+    volumes:
+      - ./scripts/stage_user.js:/docker-entrypoint-initdb.d/user.js:ro
+      - ./scripts/check_restore.sh:/check_restore.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "grep -qx mongod /proc/1/comm && exec mongosh --quiet --host mongo --eval 'db.adminCommand({ping:1})'"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+  api:
+    build: ./server
+    depends_on:
+      mongo: {condition: service_healthy}
+      matcher: {condition: service_healthy}
+      renderer: {condition: service_healthy}
+    environment:
+      NODE_ENV: staging
+      CLIENT_ORIGIN: http://127.0.0.1:15178
+    ports: ["127.0.0.1:15008:5000"]
+    volumes:
+      - ./scripts/check_worker_outage.mjs:/check_worker_outage.mjs:ro
+    networks: [edge, database, matching, documents]
+    secrets: [mongo_password, jwt_key, matcher_token, renderer_token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid,nodev
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 10s
+      retries: 8
   client-probe:
     profiles: [test]
     image: node:22-alpine
     user: "10001:10001"
-    networks: [private]
+    networks: [matching]
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -31,8 +85,18 @@ services:
       - ./scripts/check_stage_matcher.mjs:/probe.mjs:ro
     command: ["node", "/probe.mjs"]
 networks:
-  private:
-    internal: true
+  edge: {}
+  matching: {internal: true}
+  documents: {internal: true}
+  database: {internal: true}
 secrets:
   matcher_token:
-    file: ${RC_STAGE_MATCHER_FILE:?Run scripts/check_phase2.ps1}
+    file: ${RC_STAGE_DIR:?Run scripts/check_phase2.ps1}/matcher_token
+  renderer_token:
+    file: ${RC_STAGE_DIR:?Run scripts/check_phase2.ps1}/renderer_token
+  mongo_admin:
+    file: ${RC_STAGE_DIR:?Run scripts/check_phase2.ps1}/mongo_admin
+  mongo_password:
+    file: ${RC_STAGE_DIR:?Run scripts/check_phase2.ps1}/mongo_password
+  jwt_key:
+    file: ${RC_STAGE_DIR:?Run scripts/check_phase2.ps1}/jwt_key

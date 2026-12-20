@@ -187,6 +187,9 @@ def render(data, warm=False):
     if not compiler:
         raise RuntimeError("Install Tectonic and prepare its offline cache.")
     deadline = time.monotonic() + 45
+    # A throttled staging container can need longer for one pass. All passes
+    # still share the same 45-second budget.
+    pass_limit = 30 if os.getenv("WORKER_NAME") == "renderer" else 15
     best = None
     index = 2
     attempted = set()
@@ -205,7 +208,7 @@ def render(data, warm=False):
                 "TECTONIC_CACHE_DIR", "TEMP", "TMP", "WINDIR", "FONTCONFIG_PATH"}}
             result = subprocess.run(args, cwd=work, env=env, stdin=subprocess.DEVNULL,
                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                    timeout=180 if warm else max(0.1, min(15, deadline - time.monotonic())))
+                                    timeout=180 if warm else max(0.1, min(pass_limit, deadline - time.monotonic())))
             if result.returncode:
                 raise RuntimeError("Compilation failed. Check the offline TeX cache and supported characters.")
             log = (work / "resume.log").read_text(encoding="utf8", errors="replace")

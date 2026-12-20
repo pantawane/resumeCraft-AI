@@ -1,10 +1,21 @@
 import 'dotenv/config';
+import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 
 const environment = process.env.NODE_ENV ?? 'development';
 export const isTest = environment === 'test';
 export const isLocal = environment === 'development';
 export const hosted = process.env.VERCEL === '1';
+
+export const isStage = environment === 'staging';
+export const workersEnabled = isLocal || isTest || isStage;
+
+export function stageSecret(name: 'jwt_key' | 'mongo_password' | 'matcher_token' | 'renderer_token'): string {
+  if (!isStage) throw new Error('Staging credentials unavailable.');
+  const value = readFileSync('/run/secrets/' + name, 'utf8').trim();
+  if (!/^[a-f0-9]{64}$/.test(value)) throw new Error('Invalid staging credential.');
+  return value;
+}
 
 // Preview credentials must be explicitly scoped, never inherited from production.
 if (process.env.VERCEL_ENV === 'preview') {
@@ -17,7 +28,14 @@ if (process.env.VERCEL_ENV === 'preview') {
   process.env.JWT_SECRET = process.env.PREVIEW_JWT_SECRET;
 }
 
-if (isLocal) {
+if (isStage) {
+  if (hosted || process.env.VERCEL_ENV || process.env.MONGODB_URI || process.env.JWT_SECRET ||
+      process.env.CLIENT_ORIGIN !== 'http://127.0.0.1:15178') {
+    throw new Error('Staging requires isolated secrets and a loopback client.');
+  }
+  process.env.MONGODB_URI = 'mongodb://stage:' + stageSecret('mongo_password') + '@mongo:27017/resumecraft_stage';
+  process.env.JWT_SECRET = stageSecret('jwt_key');
+} else if (isLocal) {
   const localUri = 'mongodb://127.0.0.1:27182/resumecraft_v2_dev';
   if (process.env.MONGODB_URI && process.env.MONGODB_URI !== localUri) {
     throw new Error('Development requires the dedicated loopback database.');
@@ -32,7 +50,7 @@ if (isLocal) {
   throw new Error('Check server environment, client origin, MongoDB and JWT settings.');
 }
 
-export const providersDisabled = isTest || process.env.VERCEL_ENV === 'preview' || (isLocal && process.env.ENABLE_PROVIDERS !== 'true');
+export const providersDisabled = isStage || isTest || process.env.VERCEL_ENV === 'preview' || (isLocal && process.env.ENABLE_PROVIDERS !== 'true');
 if (providersDisabled) {
   process.env.OPENAI_API_KEY = 'disabled';
   process.env.OPENAI_BASE_URL = 'http://127.0.0.1:1';

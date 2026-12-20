@@ -1,13 +1,14 @@
+import { workerTarget } from '../configs/workers.js';
 import { Router } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
 import Resume from '../models/Resume.js';
-import { isLocal, isTest } from '../configs/runtime.js';
+import { workersEnabled } from '../configs/runtime.js';
 import { composeLetter } from '../controllers/coverLetter.js';
 
 const router = Router();
 router.use((_req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
-  if (!isLocal && !isTest) return res.status(503).json({ message: 'Documents require local mode.' });
+  if (!workersEnabled) return res.status(503).json({ message: 'Documents require local mode.' });
   next();
 });
 
@@ -26,9 +27,10 @@ router.post('/render', async (req, res) => {
   });
   if (Buffer.byteLength(body) > 64000) return res.status(413).json({ message: 'Shorten the resume before exporting.' });
   try {
-    const result = await fetch('http://127.0.0.1:8014/render', {
+    const { url, headers } = workerTarget('render');
+    const result = await fetch(url, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(50000),
-      headers: { 'Content-Type': 'application/json', 'X-ResumeCraft': 'local-v1' }, body,
+      headers, body,
     });
     const data = await result.json().catch(() => null);
     if (!result.ok) {
@@ -43,7 +45,7 @@ router.post('/render', async (req, res) => {
     return res.json({ pdf: data.pdf, preview: data.preview, tex: data.tex, fill: data.fill });
   } catch (error) {
     if (error instanceof Error && error.name === 'TimeoutError') return res.status(504).json({ message: 'Export timed out.' });
-    return res.status(503).json({ message: 'Start the local document service on port 8014.' });
+    return res.status(503).json({ message: 'Document service unavailable.' });
   }
 });
 

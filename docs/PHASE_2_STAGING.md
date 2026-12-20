@@ -1,29 +1,41 @@
-# Phase 2 · Private matching worker
+# Phase 2 staging
 
-The review stack ends at [PR #19](https://github.com/pantawane/resumeCraft-AI/pull/19). Work on `v2/private-matching-stage` is local. Both Vercel configurations exclude this branch. Keep the hosted application disabled for matching and exports until staging passes.
+This is a disposable local release rehearsal on the review branch. The API binds to 127.0.0.1:15008 on the host. The test frontend uses 127.0.0.1:15178. Use synthetic accounts only. The normal local account, production database and Vercel deployments are outside this stack.
 
-## Local staging check
+## Reproduce on Windows
 
-Use the prepared Python model described in [matching setup](../matching/README.md), Docker Desktop with Linux containers, Python 3 and PowerShell. From the repository root run
+Use PowerShell 7.2+, Docker Desktop in Linux x86-64 mode, Chrome, Node with client dependencies installed, and Python with Playwright and PyMuPDF. Follow the [model and Tectonic instructions](../matching/README.md) to install the model and warm the v33 package cache. Run both commands from the repository root after each change.
 
-    ./scripts/check_phase2.ps1
+    pwsh -File scripts/prepare_stage.ps1
+    pwsh -File scripts/check_phase2.ps1
 
-The first build requires internet access to fetch the Python image and packages. The build verifies the preinstalled MiniLM artifacts and fails if the model is unavailable. Only the files on the matching build allowlist are included. Never add resumes or environment files to that list.
+Preparation downloads Tectonic 0.17.0 for Linux, verifies its SHA-256, copies the public package cache and builds the frontend for the staging API. Keep the ignored .local-data/texstage directory dedicated to those tools. The first Docker build needs internet for dependencies. Only the compiler preparation step runs with networking disabled at build time.
 
-The script creates a unique Compose project using `compose.phase2.yml` with an empty environment file. It generates a short-lived secret, starts a non-root matcher with a read-only filesystem, runs synthetic readiness and access checks and exercises ranking and retrieval from a separate Node client. It removes its test project on exit. No host ports are published. Do not use the legacy root Compose file for this test.
+The check creates a unique Compose project and five temporary secrets. Use compose.phase2.yml exclusively. External AI and image providers are disabled. The API rejects inherited JWT or Mongo credentials in staging. MongoDB uses temporary storage and a database-scoped readWrite account. Only MongoDB receives the admin password. A separate collection receives the restore so source records stay intact.
 
-The worker exposes authenticated readiness, scoring and retrieval on a private network. It rejects browser-origin requests, invalid service credentials and oversized requests. The document renderer is absent. The existing local app retains the original development routes. The synthetic client verifies transport only. Production Express routing is unchanged.
+The API connects to each worker over a separate internal Docker network using distinct bearer credentials. Neither worker publishes a port or joins the database network. Each runs without root or Linux capabilities, with read-only root, 768 MiB memory, two CPUs and 96 processes maximum. The renderer uses a 128 MiB temporary filesystem, the bundled template, untrusted offline Tectonic and one active compile. Readiness requires a real sample render. The local Docker networks use HTTP. Use authenticated encrypted transport across hosts.
 
-## Local verification
+## What to verify
 
-- The split worker passed the private Docker probe, including authenticated Node requests, repeatable ranking, semantic retrieval, missing and wrong credentials, browser-origin rejection and absence of a render route. The read-only container used a temporary file-backed secret. The observed memory sample was 100.6 MiB after the probe, under a 768 MiB cap. This is not a peak-load measurement.
-- The Python suite passed 49 tests with the offline TeX cache. The local synthetic Chrome journey also passed after the shared handlers moved. Chrome used the loopback app rather than the private worker.
-- A separate Windows CPU benchmark measured 391 ms for model initialization, 10 ms median for one synthetic resume and 117 ms median for 23 across three repeatable runs. These measurements exclude network time and document compilation.
+- Run the worker probes for request validation, credentials, ranking, retrieval and offline PDF generation.
+- Exercise registration, login, evidence import, editing, matching, tailoring, tracking, sharing and downloads in isolated headless Chrome. The browser blocks other sites. The tracker test deliberately simulates one failed request. Inspect the one-page PDF text and five links and check LaTeX source.
+- Back up the synthetic resumes collection, restore into a new collection and compare sorted records. This checks documents only. A full hosted recovery rehearsal also needs indexes, users, jobs, profiles and retention checks.
+- Stop both workers and require HTTP 503 on matching and rendering while login and resume reads work. Restart them and require HTTP 200 on both routes. External AI must remain disabled.
+- Cleanup removes the named project, temporary volumes, secrets and project images. If interrupted, use the printed project name to inspect only that project's containers and networks. Never run a global prune.
 
-## Before hosted staging
+## Cost and release decision
 
-1. Choose a hosting provider after measuring memory, latency and monthly cost. Keep the spending limit with the owner.
-2. Provision a separate staging database and credentials. Test backup restoration using synthetic records. Never provide the worker with MongoDB credentials.
-3. Add a sandboxed document worker with offline TeX dependencies, separate credentials and bounded CPU, storage and request duration. Test PDF readability, links, overflow and failure recovery.
-4. Wire the staging API to both workers with authenticated private transport, explicit origins, timeouts and bounded retries. Keep production configuration separate. Check unavailability and invalid-response handling.
-5. Run the two complete user journeys against an isolated frontend and API. Verify that existing public links and sign-in continue to work. Document deployment IDs, costs, rollback and monitoring before requesting any production approval.
+An initial Docker snapshot after the browser journey measured API 51 MiB, matcher 101 MiB, renderer 98 MiB and MongoDB 384 MiB. This excludes host overhead and peak load. Do not size production from a single sample.
+
+| Option | Indicative monthly spend before taxes |
+| --- | --- |
+| Existing laptop | No extra hosting fee. Suitable for private checks. |
+| [Railway](https://docs.railway.com/pricing) | Hobby minimum USD 5 toward usage. RAM USD 10 per GB-month, CPU USD 20 per vCPU-month. Holding 0.65 GB all month would cost USD 6.50 for RAM alone. |
+| [Amazon Lightsail](https://aws.amazon.com/lightsail/pricing/) | Linux with public IPv4 and 2 GB RAM costs USD 12. Include extra snapshot and transfer fees as applicable. |
+| [MongoDB Atlas M0](https://www.mongodb.com/pricing) | Free 512 MB tier without managed backup. Separate database option for synthetic tests. Compute still needs hosting. |
+
+Keep the INR 500 ceiling. At an illustrative INR 90 per USD, the Railway RAM example is INR 585 and Lightsail is INR 1080. Actual billing depends on exchange rate, tax, usage and region. Evaluate sleeping services with synthetic data before choosing a paid plan.
+
+## Hosted release gate
+
+Choose a region and cost ceiling before provisioning. Use a separate staging project, restricted database user, private networks, TLS and a fixed preview origin. The current staging configuration intentionally accepts only the local setup. Verify a hosted secret adapter and production routing separately. Run both journeys there, test earlier share links using fixtures, monitor errors, worker timeouts and peak memory under load, verify backup recovery and record deployment IDs. Roll back by restoring the previous API and frontend versions together. Keep schema changes backward compatible and rehearse restoration into a separate database. Leave main and production unchanged pending approval.

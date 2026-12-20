@@ -1,4 +1,5 @@
 """Exercise a running private worker using synthetic data only."""
+import os
 import json
 import sys
 from pathlib import Path
@@ -9,13 +10,13 @@ from urllib.request import Request, urlopen
 def check(path, body=None, status=200, auth=True, origin=False, port=8014):
     headers = {"Content-Type": "application/json"}
     if auth:
-        headers["Authorization"] = "Bearer " + Path("/run/secrets/matcher_token").read_text().strip()
+        headers["Authorization"] = "Bearer " + Path("/run/secrets/" + os.getenv("WORKER_NAME", "matcher") + "_token").read_text().strip()
     if origin:
         headers["Origin"] = "http://localhost"
     payload = None if body is None else json.dumps(body).encode()
     req = Request(f"http://127.0.0.1:{port}/" + path, data=payload, headers=headers)
     try:
-        response = urlopen(req, timeout=8)
+        response = urlopen(req, timeout=50 if path == "render" else 8)
     except HTTPError as error:
         response = error
     with response:
@@ -30,6 +31,13 @@ def probe():
         return
     check("ready", auth=False, status=401)
     check("ready", origin=True, status=403)
+    if os.getenv("WORKER_NAME") == "renderer":
+        check("score", {}, status=404)
+        result = check("render", {"personal_info": {"full_name": "Sample Developer"}, "skills": ["Python"]})
+        if not result["pdf"].startswith("JVBER") or not result["preview"]:
+            raise RuntimeError("Missing PDF or preview")
+        print("PASS private offline PDF compilation and preview")
+        return
     check("render", {}, status=404)
     check("score", {}, status=422)
     job = "Required: Python and SQL. Responsibilities: Build and test reliable data pipelines."

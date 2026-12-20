@@ -1,0 +1,14 @@
+FROM python:3.12-slim-bookworm
+WORKDIR /service
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false
+COPY requirements.txt .
+RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt
+COPY --from=texassets linux.tar.gz /tmp/linux.tar.gz
+RUN echo "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7  /tmp/linux.tar.gz" | sha256sum -c - && tar xzf /tmp/linux.tar.gz -C /usr/local/bin tectonic
+COPY --from=texassets bundles /opt/cache/bundles
+COPY private_service.py documents.py render_service.py renderer.py probe.py tecnoai.tex ./
+ENV HOME=/tmp TECTONIC_CACHE_DIR=/tmp/cache WORKER_NAME=renderer
+RUN mkdir /opt/formats && chown 10001:10001 /opt/formats
+USER 10001:10001
+RUN --network=none cp -R /opt/cache /tmp/cache && python documents.py && cp -R /tmp/cache/formats/. /opt/formats/
+CMD ["sh", "-ec", "cp -R /opt/cache /tmp/cache && cp -R /opt/formats /tmp/cache/ && exec python -m uvicorn renderer:create_app --factory --host 0.0.0.0 --port 8014 --no-access-log --no-proxy-headers"]

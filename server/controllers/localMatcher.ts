@@ -1,3 +1,4 @@
+import { workerTarget } from '../configs/workers.js';
 import type { Hit } from './optimizer.js';
 
 export const categories = ['Technical skills', 'Professional summaries', 'Projects', 'Experience', 'Internships'];
@@ -8,9 +9,10 @@ export class MatcherError extends Error {
 
 export async function local(path: 'retrieve' | 'score' | 'render', body: unknown): Promise<unknown> {
   try {
-    const result = await fetch('http://127.0.0.1:8014/' + path, {
+    const { url, headers } = workerTarget(path);
+    const result = await fetch(url, {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60000),
-      headers: { 'Content-Type': 'application/json', 'X-ResumeCraft': 'local-v1' },
+      headers,
       body: JSON.stringify(body),
     });
     if (result.status === 429) throw new MatcherError(429, 'Matcher busy. Try again shortly.');
@@ -26,7 +28,7 @@ export async function local(path: 'retrieve' | 'score' | 'render', body: unknown
     if (error instanceof MatcherError) throw error;
     if (error instanceof SyntaxError) throw new MatcherError(502, 'Invalid matcher response.');
     if (error instanceof Error && error.name === 'TimeoutError') throw new MatcherError(504, 'Matcher timed out.');
-    throw new MatcherError(503, 'Start the local matching service on port 8014.');
+    throw new MatcherError(503, 'Matching service unavailable.');
   }
 }
 
