@@ -204,7 +204,7 @@ def check_journey(browser, context, root, api):
     page.set_viewport_size(dict(width=1440, height=990))
 
     page.goto(root + '/app/builder/' + optimized_id)
-    button('Preview TecnoAI PDF').click()
+    expect(button('Close TecnoAI preview')).to_be_visible()
     page.wait_for_function("document.querySelector('.tecno-export img')?.naturalWidth>1000", timeout=60000)
     screenshot('export')
     with pymupdf.open(stream=download(page.get_by_text('Download PDF', exact=True)), filetype='pdf') as pdf:

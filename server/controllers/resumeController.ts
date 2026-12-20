@@ -5,7 +5,7 @@ import { toFile } from '@imagekit/nodejs';
 import { isObjectIdOrHexString } from 'mongoose';
 import imagekit from '../configs/imagekit.js';
 import { imageExtension, profileTransformation } from '../configs/multer.js';
-import { providersDisabled } from '../configs/runtime.js';
+import { isLocal, isTest, providersDisabled } from '../configs/runtime.js';
 import Resume from '../models/Resume.js';
 
 const editable = [
@@ -20,7 +20,9 @@ export async function createResume(req: ResumeRequest, res: Response) {
   if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
     return res.status(400).json({ message: 'Invalid resume title' });
   }
-  const resume = await Resume.create({ userId: req.userId, title });
+  // Hosted deployments keep the legacy editor until document rendering is enabled.
+  const template = isLocal || isTest ? 'tecnoai' : 'classic';
+  const resume = await Resume.create({ userId: req.userId, title, template });
   return res.status(201).json({ message: 'Resume created successfully', resume });
 }
 
@@ -37,6 +39,7 @@ export async function getResumeById(req: ResumeRequest, res: Response) {
 }
 
 export async function getPublicResumeById(req: ResumeRequest, res: Response) {
+  res.set('Cache-Control', 'no-store');
   const resume = await Resume.findOne({ public: true, _id: req.params.resumeId })
     .select('-userId -__v -createdAt -updatedAt');
   return resume ? res.json({ resume }) : missing(res);

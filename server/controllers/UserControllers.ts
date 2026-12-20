@@ -26,8 +26,11 @@ export const registerUser = async (req: Body<Credentials>, res: Response) => {
         return res.status(400).json({ message: 'Password must be at least 6 characters' })
     }
 
-    if (!email.includes('@')) {
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return res.status(400).json({ message: 'Please enter a valid email' })
+    }
+    if (Buffer.byteLength(password, 'utf8') > 72) {
+        return res.status(400).json({ message: 'Password exceeds the 72-byte limit. Use a shorter password.' })
     }
 
     // ✅ Check if user already exists

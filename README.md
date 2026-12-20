@@ -8,6 +8,12 @@ ResumeCraft supports resume editing, public sharing and job tracking. ATS Report
 
 The live link above serves the deployed version. V2 is a local review build. See the [release assessment](docs/RELEASE_ASSESSMENT.md) for test evidence, limitations and rollout gates.
 
+### Local editor
+
+- **Create Resume** opens TecnoAI locally. Start the matching service and prepare the offline TeX cache before exporting. Existing saved templates are unchanged. Hosted creation still uses Classic while hosted compilation is disabled.
+- The public link shows a web layout. Use the downloaded PDF to check the actual TecnoAI typesetting.
+- For machines with limited memory, finish server tests and client builds before running the browser journey. Run the journey in a separate test workspace if your personal services occupy its ports.
+
 [Landing page](docs/integration/home.png) · [Mobile sign-up](docs/integration/signup.png) · [Optimizer](docs/integration/optimizer.png) · [Tracker](docs/integration/tracker.png)
 
 1. Open Master Profile, select your text PDFs together, review entries and click **Save profile**. Each distinct PDF filename creates one editable private TecnoAI draft under My Resumes. For an already saved profile, choose **Create missing drafts**. No external provider is needed.

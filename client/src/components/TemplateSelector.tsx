@@ -6,6 +6,11 @@ const TemplateSelector = ({ selectedTemplate, onChange }: { selectedTemplate: st
 
     const template = [
         {
+            id: "tecnoai",
+            name: "TecnoAI LaTeX",
+            preview: "One-page technical resume with a locally compiled PDF and editable LaTeX source."
+        },
+        {
             id: "classic",
             name: "Classic",
             preview: "A clean, traditional resume format with clear sections and professional typography."
@@ -23,7 +28,7 @@ const TemplateSelector = ({ selectedTemplate, onChange }: { selectedTemplate: st
         {
             id: "minimal",
             name: "Minimal",
-            preview: "Ultra-cean design that puts your content front and center"
+            preview: "A simple layout that puts your content front and center"
         },
     ]
   return (
