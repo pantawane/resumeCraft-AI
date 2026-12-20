@@ -1,0 +1,17 @@
+**
+!requirements.txt
+!matching_service.py
+!worker.py
+!engine.py
+!retrieval.py
+!skills.py
+!job.py
+!semantic.py
+!model_files.py
+!models/
+models/**
+!models/tokenizer.json
+!models/onnx/
+models/onnx/**
+!models/onnx/model_quint8_avx2.onnx
+!probe.py

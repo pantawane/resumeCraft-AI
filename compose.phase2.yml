@@ -1,0 +1,38 @@
+name: resumecraft-phase2
+services:
+  matcher:
+    build: ./matching
+    networks: [private]
+    secrets: [matcher_token]
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,noexec,nosuid,nodev
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    cpus: 2
+    pids_limit: 96
+    healthcheck:
+      test: ["CMD", "python", "probe.py", "--ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+  client-probe:
+    profiles: [test]
+    image: node:22-alpine
+    user: "10001:10001"
+    networks: [private]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    secrets: [matcher_token]
+    volumes:
+      - ./scripts/check_stage_matcher.mjs:/probe.mjs:ro
+    command: ["node", "/probe.mjs"]
+networks:
+  private:
+    internal: true
+secrets:
+  matcher_token:
+    file: ${RC_STAGE_MATCHER_FILE:?Run scripts/check_phase2.ps1}

@@ -34,7 +34,8 @@
       "v2/profile-resume-import": false,
       "v2/account-editor-fixes": false,
       "v2/degree-requirements": false,
-      "v2/verified-tailoring": false
+      "v2/verified-tailoring": false,
+      "v2/private-matching-stage": false
     }
   }
 }

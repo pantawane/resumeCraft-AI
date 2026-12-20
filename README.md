@@ -6,6 +6,8 @@ ResumeCraft supports resume editing, public sharing and job tracking. ATS Report
 
 ## V2 local integration
 
+See the [private matching worker check](docs/PHASE_2_STAGING.md) for isolated Phase 2 testing. The hosted application still requires separate staging verification.
+
 The live link above serves the deployed version. V2 is a local review build. See the [release assessment](docs/RELEASE_ASSESSMENT.md) for test evidence, limitations and rollout gates.
 
 ### Local editor and repeat runs
