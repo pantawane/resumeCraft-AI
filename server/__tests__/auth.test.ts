@@ -2,6 +2,16 @@ import request from 'supertest';
 import app from '../server.js';
 
 describe('POST /api/users/register', () => {
+  test.each(['a@@example.org', 'name with space@example.org', '@example.org'])(
+    'rejects malformed signup email %s', async email => {
+      await request(app).post('/api/users/register')
+        .send({ name: 'Example', email, password: 'test-password' }).expect(400);
+    });
+
+  test('rejects new passwords that bcrypt would truncate', async () => {
+    await request(app).post('/api/users/register')
+      .send({ name: 'Example', email: 'length@example.org', password: 'é'.repeat(37) }).expect(400);
+  });
 
   test('✅ should register a new user successfully', async () => {
     const res = await request(app)

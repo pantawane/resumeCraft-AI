@@ -22,6 +22,7 @@ test('private resumes stay owner-only and publishing hides owner identifiers', a
   const saved = await request(app).put('/api/resumes/update').set(owner).send(update).expect(200);
   expect(saved.body.resume.userId).toBe(body.resume.userId);
   const published = await request(app).get(publicPath).expect(200);
+  expect(published.headers['cache-control']).toBe('no-store');
   expect(published.body.resume.title).toBe('Edited');
   expect(published.body.resume.userId).toBeUndefined();
 });

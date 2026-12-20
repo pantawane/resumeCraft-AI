@@ -25,6 +25,7 @@ describe('POST /api/resumes/create', () => {
 
     expect(res.status).toBe(201);
     expect(res.body.resume.title).toBe('My Test Resume');
+    expect(res.body.resume.template).toBe('tecnoai');
     expect(res.body.resume._id).toBeDefined();
   });
 
