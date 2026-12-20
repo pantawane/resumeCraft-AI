@@ -217,6 +217,20 @@ def check_journey(browser, context, root, api):
         page.goto(root + '/view/' + original_id)
         expect(page.get_by_text('Riley Chen' if shared else 'Resume not found', exact=True)).to_be_visible()
 
+    page.goto(root + '/app/ats-score?mode=automatic')
+    page.get_by_label('Job description').fill(jd)
+    with page.expect_response(lambda r: r.url.endswith('/optimizer/automatic') and r.request.method == 'POST', timeout=120000) as auto:
+        button('Rank, tailor & save').click()
+    assert auto.value.status == 201
+    version = auto.value.json()
+    assert optimized_id not in [row['id'] for row in version['ranking']['reports']]
+    assert version['comparison']['reports'][1]['score'] >= version['ranking']['reports'][0]['score']
+    expect(page.get_by_role('link', name='Edit TecnoAI version')).to_have_attribute('href', '/app/builder/' + version['saved']['_id'])
+    button('Rank, tailor & save').click()
+    expect(page.get_by_text('Existing version found')).to_be_visible(timeout=60000)
+    expect(page.get_by_text('Compare score factors', exact=True)).to_be_visible()
+    print('PASS private automatic tailoring and retry')
+
     page.goto(root + '/app')
     page.get_by_label('Job description').fill('https://example.org/job')
     button('Track job').click()

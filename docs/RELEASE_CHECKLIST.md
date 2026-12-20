@@ -18,6 +18,9 @@ Both application roots exclude develop, v2/development-setup, v2/security-and-im
 
 - [ ] Keep document routes local until a private sandboxed worker is available. Test PDF links, one-page output, source downloads and ownership of cover letter inputs.
 
+- [ ] Test automatic tailoring on an isolated deployment with reviewed and pending profile entries. Check version ownership, duplicate requests, one-page rendering and score regression handling. Verify the unique partial index on userId and automaticKey before admitting traffic.
+- [ ] Verify both the import and automatic tailoring changes are in the reviewed release candidate. Keep the local-only gate until hosted matching, retrieval and document isolation pass.
+
 ## Before merging to main
 
 - [ ] Verify recruiter links, public resumes, login and dashboard. Verify backward-compatible endpoints.

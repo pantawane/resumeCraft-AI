@@ -1,49 +1,17 @@
+import { automatic } from '../controllers/automatic.js';
+import { categories, local, MatcherError, retrieval } from '../controllers/localMatcher.js';
 import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { isObjectIdOrHexString } from 'mongoose';
 import { isLocal, isTest } from '../configs/runtime.js';
-import { applyVerified, recommend, searchText, type Hit } from '../controllers/optimizer.js';
+import { applyVerified, recommend, searchText } from '../controllers/optimizer.js';
 import { validResult } from '../controllers/matchingResults.js';
 import Resume from '../models/Resume.js';
 import { Profile } from './profileRoutes.js';
 import { toInput } from './matchingRoutes.js';
 
 const router = Router();
-const categories = ['Technical skills', 'Professional summaries', 'Projects', 'Experience', 'Internships'];
-
-class MatcherError extends Error {
-  constructor(readonly status: number, message: string) { super(message); }
-}
-
-async function local(path: 'retrieve' | 'score', body: unknown): Promise<unknown> {
-  try {
-    const result = await fetch('http://127.0.0.1:8014/' + path, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60000),
-      headers: { 'Content-Type': 'application/json', 'X-ResumeCraft': 'local-v1' },
-      body: JSON.stringify(body),
-    });
-    if (result.status === 429) throw new MatcherError(429, 'Matcher busy. Try again shortly.');
-    if ([413, 422].includes(result.status)) throw new MatcherError(result.status, 'Check resume and profile section sizes.');
-    if (!result.ok) throw new MatcherError(502, 'Matching failed.');
-    return await result.json();
-  } catch (error) {
-    if (error instanceof MatcherError) throw error;
-    if (error instanceof SyntaxError) throw new MatcherError(502, 'Invalid matcher response.');
-    if (error instanceof Error && error.name === 'TimeoutError') throw new MatcherError(504, 'Matcher timed out.');
-    throw new MatcherError(503, 'Start the local matching service on port 8014.');
-  }
-}
-
-function retrieval(data: unknown, size: number) {
-  if (!data || typeof data !== 'object') return;
-  if ('error' in data && typeof data.error === 'string') throw new MatcherError(422, data.error);
-  if (!('rows' in data) || !Array.isArray(data.rows) || data.rows.length > size ||
-      !data.rows.every(row => row && Number.isInteger(row.index) && row.index >= 0 && row.index < size &&
-        Number.isFinite(row.rank) && Array.isArray(row.matches) &&
-        row.matches.every((tag: unknown) => typeof tag === 'string'))) return;
-  return { rows: data.rows as Hit[], semantic: 'semantic' in data && data.semantic === true,
-    limited: 'limited' in data && data.limited === true };
-}
+router.post('/automatic', automatic);
 
 router.post('/', async (req, res) => {
   res.set('Cache-Control', 'private, no-store');

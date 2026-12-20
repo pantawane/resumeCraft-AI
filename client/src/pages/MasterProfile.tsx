@@ -215,6 +215,7 @@ export default function MasterProfile() {
     {editing && <Modal title={editing.claim ? 'Edit entry' : 'Add entry'} close={() => setEditing(undefined)}>
       <form onSubmit={edit}>
         <label>Section<select name="category" defaultValue={editing.claim?.category ?? (category || 'Technical skills')}>{categories.map(value => <option key={value}>{value}</option>)}</select></label>
+        <p>For a complete project alternative, enter the exact project name followed by a colon, a focus in brackets and the verified work. Example: Calendar: [Reliability] Tested recovery after failed requests.</p>
         <label>Statement<textarea name="text" rows={4} required maxLength={2000} defaultValue={editing.claim?.text} /></label>
         <label>Source<input name="source" required maxLength={260} readOnly={!!editing.claim} defaultValue={editing.claim?.sources[0] ?? 'Self-reported'} /></label>
         <button className="rc-button primary"><Check />Add to review</button>

@@ -27,7 +27,11 @@ function validReport(row: unknown) {
       && typeof r.similarity === 'number' && r.similarity >= 0 && r.similarity <= 1);
 }
 
-export function validResult(data: unknown, mode: string, ids: string[]) {
+interface CheckedResult {
+  reports: { id: string; title: string; score: number | null; reason: string }[];
+}
+
+export function validResult(data: unknown, mode: string, ids: string[]): data is CheckedResult {
   if (!object(data) || data.mode !== mode || typeof data.model !== 'string' ||
       typeof data.version !== 'string' || typeof data.asOf !== 'string' ||
       !strings(data.tasks) || !strings(data.warnings) ||

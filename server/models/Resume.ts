@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const ResumeSchema = new mongoose.Schema({
+    automaticKey: { type: String, select: false },
     importSource: { type: String, select: false },
     versionRoot: { type: mongoose.Schema.Types.ObjectId, select: false },
     userId: {type: mongoose.Schema.Types.ObjectId, ref: "User"},
@@ -61,6 +62,10 @@ const ResumeSchema = new mongoose.Schema({
 // A retry must never replace an edited draft or duplicate an import.
 ResumeSchema.index({ userId: 1, importSource: 1 }, {
     unique: true, partialFilterExpression: { importSource: { $type: 'string' } },
+});
+
+ResumeSchema.index({ userId: 1, automaticKey: 1 }, {
+    unique: true, partialFilterExpression: { automaticKey: { $type: 'string' } },
 });
 
 const Resume = mongoose.model("Resume", ResumeSchema);
