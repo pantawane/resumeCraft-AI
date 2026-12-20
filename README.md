@@ -8,18 +8,29 @@ ResumeCraft supports resume editing, public sharing and job tracking. ATS Report
 
 The live link above serves the deployed version. V2 is a local review build. See the [release assessment](docs/RELEASE_ASSESSMENT.md) for test evidence, limitations and rollout gates.
 
-### Local editor
+### Local editor and repeat runs
 
 - **Create Resume** opens TecnoAI locally. Start the matching service and prepare the offline TeX cache before exporting. Existing saved templates are unchanged. Hosted creation still uses Classic while hosted compilation is disabled.
 - The public link shows a web layout. Use the downloaded PDF to check the actual TecnoAI typesetting.
+- Running **Rank, tailor & save** again with the same inputs compares the current saved copy with its source. The copy keeps your edits. Reopen the editor to validate page fit after changes.
 - For machines with limited memory, finish server tests and client builds before running the browser journey. Run the journey in a separate test workspace if your personal services occupy its ports.
 
 [Landing page](docs/integration/home.png) · [Mobile sign-up](docs/integration/signup.png) · [Optimizer](docs/integration/optimizer.png) · [Tracker](docs/integration/tracker.png)
 
 1. Open Master Profile, select your text PDFs together, review entries and click **Save profile**. Each distinct PDF filename creates one editable private TecnoAI draft under My Resumes. For an already saved profile, choose **Create missing drafts**. No external provider is needed.
-2. Paste a job description in ATS Reports and compare saved versions. Choose **Prepare application** directly or optimize, review the score change and save a private copy first.
+2. In **ATS Reports → One-click tailoring**, paste a job description and choose **Rank, tailor & save**. Open **Edit TecnoAI version** to check the PDF, or **Prepare tailored application** to continue. The manual comparison and review modes remain available.
 3. Check the selected version in Cover Letters. Draft and edit a letter if needed. **Review in tracker** opens a draft. **Save application** persists it. A URL pasted on Overview starts a saved job without fetching the site.
 4. Change the stage after you apply. Open **Details** for the job description, letter and interview notes. The tracker does not submit applications.
+
+### Automatic tailoring
+
+Run the local API, matching service and offline TecnoAI compiler. The authenticated endpoint `POST /api/optimizer/automatic` accepts a job description in `description` and ranks 1–25 original resumes owned by the signed-in account. Generated versions stay out of the candidate pool. With more than 25 originals, use manual ranking.
+
+For a complete alternate project description, use the Projects category and the format `Calendar: [Service reliability] Tested recovery after failed requests.` The project name must match an original. The bracketed focus becomes the project subtitle. Only the work description is used for retrieval. Verify the entry after review. One-click tailoring compares the strongest eligible alternative per project together and up to six individually against the ordinary drafts. A new private version can replace a description while preserving project links. The manual bullet review stays separate.
+
+Review relevant imported entries in Master Profile and mark accurate ones **Verified**, then save the profile. For projects use the exact project name followed by a colon and the bullet. The automatic route can add a verified bullet for a project named in another original. Pending entries are never promoted. The baseline resume's existing content stays eligible independently of the import review status.
+
+The service compares full and shorter versions using the same scoring model. Shorter versions may omit a technology list or lower-ranked project bullets. Project names, links and verified additions stay together. Ties favor the full version. The service confirms the score against the original and validates a one-page PDF before saving a private copy. If necessary it falls back to ordering alone or an unchanged copy. A higher score is never guaranteed. Repeating the same trimmed description in the same scoring month with unchanged sources and profile reopens the existing version, preserving edits. Review it before applying. Scores estimate alignment with the supplied text only.
 
 ## Local development
 
