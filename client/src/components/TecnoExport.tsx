@@ -10,7 +10,7 @@ interface Output { preview: string; pdf: string; tex: string; fill: number }
 
 export default function TecnoExport({ resume }: { resume: Resume }) {
   const { token } = useSelector(state => state.auth)
-  const [active, setActive] = useState(false)
+  const [active, setActive] = useState(resume.template === 'tecnoai')
   const [retry, setRetry] = useState(0)
   const [result, setResult] = useState<{ key: string; preview?: string; pdf?: string; tex?: string; fill?: number; error?: string }>()
   const { personal_info: info, skills, professional_summary, project, achievements, education, experience } = resume
