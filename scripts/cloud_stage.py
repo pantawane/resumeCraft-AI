@@ -1,4 +1,5 @@
 """Single-host staging only. Each worker gets a separate UID and private token."""
+import hashlib
 import os
 import secrets
 import signal
@@ -12,9 +13,16 @@ base = {key: os.environ[key] for key in ("PATH", "PYTHONDONTWRITEBYTECODE", "OPE
 base["HOME"] = "/tmp"
 
 
-def credential(name, group):
+def session_key(value, password, invitation):
+    if len(value) < 32 or not value.isprintable() or value.strip() != value or value in (password, invitation):
+        raise RuntimeError("Set an independent random RC_STAGE_SESSION_KEY")
+    # Normalize the generated secret to the file format expected by the API.
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def credential(name, group, value=None):
     path = Path("/run/secrets", name)
-    path.write_text(secrets.token_hex(32), encoding="ascii")
+    path.write_text(secrets.token_hex(32) if value is None else value, encoding="ascii")
     os.chown(path, 10003, group)
     path.chmod(0o440)
 
@@ -34,8 +42,10 @@ def main():
     origin = os.environ["RENDER_EXTERNAL_URL"]
     atlas = os.environ["RC_STAGE_ATLAS_HOST"]
     password = os.environ.pop("RC_STAGE_PASSWORD")
+    invitation = os.environ.pop("RC_STAGE_INVITE")
+    key = session_key(os.environ.pop("RC_STAGE_SESSION_KEY", ""), password, invitation)
     os.umask(0o077)
-    credential("jwt_key", 10003)
+    credential("jwt_key", 10003, key)
     for name, uid, port in [("matcher", 10001, "8014"), ("renderer", 10002, "8015")]:
         credential(name + "_token", uid)
         start(uid, ["python", "-m", "uvicorn", ("worker" if name == "matcher" else name) + ":create_app",
@@ -44,7 +54,7 @@ def main():
     start(10003, ["node", "--max-old-space-size=128", "/app/dist/server.js"],
           NODE_ENV="staging", PORT=os.getenv("PORT", "10000"), CLIENT_ORIGIN=origin,
           RC_STAGE_RENDER="1", RC_STAGE_ATLAS_HOST=atlas, RC_STAGE_PASSWORD=password,
-          RC_STAGE_INVITE=os.environ.pop("RC_STAGE_INVITE"))
+          RC_STAGE_INVITE=invitation)
     while all(child.poll() is None for child in children):
         time.sleep(1)
     raise SystemExit("Staging process stopped")
