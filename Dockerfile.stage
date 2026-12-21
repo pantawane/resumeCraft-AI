@@ -1,0 +1,36 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /build
+COPY server/package*.json ./server/
+COPY client/package*.json ./client/
+RUN npm ci --prefix server --ignore-scripts --no-audit && npm ci --prefix client --ignore-scripts --no-audit
+COPY client/ client/
+RUN VITE_BASE_URL=/ npm run build --prefix client
+COPY server/ server/
+RUN npm run build --prefix server && npm prune --prefix server --omit=dev --ignore-scripts --no-audit
+
+FROM python:3.12-slim-bookworm AS workers
+WORKDIR /service
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false
+COPY matching/requirements.txt .
+RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt
+ADD https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz /tmp/linux.tar.gz
+RUN echo "8533d07f9ccbd7a65824b9e0459041bca34af1eb33daba48f59215593753a3b7  /tmp/linux.tar.gz" | sha256sum -c - && tar xzf /tmp/linux.tar.gz -C /usr/local/bin tectonic
+COPY matching/documents.py matching/tecnoai.tex ./
+ENV TECTONIC_CACHE_DIR=/opt/tex
+COPY matching/tecnoai.prefetch /opt/tex/bundles/data/https,58,,47,,47,relay.fullyjustified.net,47,default_bundle_v33.tar.prefetch
+RUN python -c "from documents import *; Path('sample.tex').write_text(source(body(Document(personal_info={'full_name':'Sample'},skills=['Python'])), PROFILES[2]))" && \
+    timeout 900 tectonic --untrusted --reruns 0 sample.tex && python documents.py
+COPY matching/model_files.py .
+RUN python model_files.py
+COPY matching/*.py ./
+
+FROM workers
+COPY --from=build /usr/local/bin/node /usr/local/bin/node
+COPY --from=build /build/server/dist /app/dist
+COPY --from=build /build/server/package.json /app/
+COPY --from=build /build/server/node_modules /app/node_modules
+COPY --from=build /build/client/dist /app/public
+COPY scripts/cloud_stage.py .
+RUN mkdir -p /run/secrets && chown -R 10002 /opt/tex
+ENV OPENBLAS_NUM_THREADS=1
+CMD ["python","cloud_stage.py"]

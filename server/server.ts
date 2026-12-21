@@ -1,5 +1,6 @@
-import { mongoUri, hosted, isLocal, isTest, providersDisabled } from './configs/runtime.js';
+import { mongoUri, hosted, isLocal, isTest, providersDisabled, cloudStage } from './configs/runtime.js';
 import express from "express";
+import { stageAccess } from './middleware/stageAccess.js';
 import cors from "cors";
 
 import mongoose from "mongoose";
@@ -21,10 +22,19 @@ import { generalLimiter, authLimiter, aiLimiter } from "./middleware/rateLimitMi
 const app = express();
 
 // ✅ Trust Vercel's proxy (required for express-rate-limit on Vercel)
-if (hosted) app.set('trust proxy', 1);
+if (hosted || cloudStage) app.set('trust proxy', 1);
 
 // ✅ Security headers
 app.use(helmet());
+if (cloudStage) {
+  app.use((_req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
+  app.use(stageAccess(process.env.RC_STAGE_INVITE ?? ''));
+  app.use(express.static('/app/public', { cacheControl: false }));
+  app.get(/^\/(app|view|login|register)(\/.*)?$/, (_req, res) => res.sendFile('/app/public/index.html'));
+}
 
 // ✅ Request logging
 if (!isTest) app.use(morgan(':method :status :response-time ms'));
@@ -52,6 +62,23 @@ app.use(async (req, res, next) => {
 });
 
 // ✅ Routes with specific rate limits
+if (cloudStage) {
+  app.get('/api/stage-ready', async (_req, res) => {
+    try {
+      const { workerTarget } = await import('./configs/workers.js');
+      for (const path of ['score', 'render'] as const) {
+        const { url, headers } = workerTarget(path);
+        const response = await fetch(new URL('/ready', url), {
+          headers, redirect: 'error', signal: AbortSignal.timeout(3000),
+        });
+        if (!response.ok) throw new Error('Worker unavailable');
+      }
+      res.json({ ready: true });
+    } catch {
+      res.status(503).json({ ready: false });
+    }
+  });
+}
 app.get("/", (req, res) => res.json({
   message: "AI Resume Builder API is live! 🚀",
   version: "2.0.0",

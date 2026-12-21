@@ -1,4 +1,4 @@
-import { isStage, stageSecret, workersEnabled } from './runtime.js';
+import { cloudStage, isStage, stageSecret, workersEnabled } from './runtime.js';
 
 const tokens = isStage ? {
   matcher: stageSecret('matcher_token'),
@@ -11,5 +11,7 @@ export function workerTarget(path: 'score' | 'retrieve' | 'render') {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (tokens) headers.Authorization = 'Bearer ' + tokens[host];
   else headers['X-ResumeCraft'] = 'local-v1';
-  return { url: 'http://' + (tokens ? host : '127.0.0.1') + ':8014/' + path, headers };
+  const address = tokens && !cloudStage ? host : '127.0.0.1';
+  const port = cloudStage && host === 'renderer' ? 8015 : 8014;
+  return { url: `http://${address}:${port}/${path}`, headers };
 }

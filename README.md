@@ -8,6 +8,8 @@ ResumeCraft supports resume editing, public sharing and job tracking. ATS Report
 
 Run the [Phase 2 staging checks](docs/PHASE_2_STAGING.md) to exercise the built website, Express API, disposable MongoDB, semantic matcher and offline TecnoAI compiler in Chrome. Hosted verification remains a separate release step.
 
+The [cloud rehearsal](docs/PHASE_2_STAGING.md#cloud-rehearsal) runs behind an invitation with a dedicated Atlas staging database. Use synthetic accounts and documents only.
+
 The live link above serves the deployed version. V2 is a local review build. See the [release assessment](docs/RELEASE_ASSESSMENT.md) for test evidence, limitations and rollout gates.
 
 ### Local editor and repeat runs

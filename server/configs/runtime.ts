@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { atlasStageUri } from './atlasStage.js';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 
@@ -8,6 +9,7 @@ export const isLocal = environment === 'development';
 export const hosted = process.env.VERCEL === '1';
 
 export const isStage = environment === 'staging';
+export const cloudStage = isStage && process.env.RC_STAGE_RENDER === '1';
 export const workersEnabled = isLocal || isTest || isStage;
 
 export function stageSecret(name: 'jwt_key' | 'mongo_password' | 'matcher_token' | 'renderer_token'): string {
@@ -30,10 +32,15 @@ if (process.env.VERCEL_ENV === 'preview') {
 
 if (isStage) {
   if (hosted || process.env.VERCEL_ENV || process.env.MONGODB_URI || process.env.JWT_SECRET ||
-      process.env.CLIENT_ORIGIN !== 'http://127.0.0.1:15178') {
-    throw new Error('Staging requires isolated secrets and a loopback client.');
+      (cloudStage
+        ? !process.env.RC_STAGE_ATLAS_HOST || !/^https:\/\/rc-v2-stage(-[a-z0-9]+)?\.onrender\.com$/.test(process.env.CLIENT_ORIGIN ?? '')
+        : process.env.CLIENT_ORIGIN !== 'http://127.0.0.1:15178')) {
+    throw new Error('Staging requires isolated secrets and a staging client.');
   }
-  process.env.MONGODB_URI = 'mongodb://stage:' + stageSecret('mongo_password') + '@mongo:27017/resumecraft_stage';
+  const password = cloudStage ? required('RC_STAGE_PASSWORD') : stageSecret('mongo_password');
+  process.env.MONGODB_URI = process.env.RC_STAGE_ATLAS_HOST === undefined
+    ? 'mongodb://stage:' + password + '@mongo:27017/resumecraft_stage'
+    : atlasStageUri(process.env.RC_STAGE_ATLAS_HOST, password);
   process.env.JWT_SECRET = stageSecret('jwt_key');
 } else if (isLocal) {
   const localUri = 'mongodb://127.0.0.1:27182/resumecraft_v2_dev';

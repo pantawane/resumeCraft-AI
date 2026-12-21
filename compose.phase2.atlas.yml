@@ -1,0 +1,20 @@
+# Optional cloud database rehearsal. Only the API receives the Atlas credential.
+services:
+  mongo:
+    profiles: [local-database]
+  api:
+    depends_on: !override
+      matcher: {condition: service_healthy}
+      renderer: {condition: service_healthy}
+    networks: !override [edge, matching, documents]
+    environment:
+      RC_STAGE_ATLAS_HOST: ${RC_STAGE_ATLAS_HOST:?Set the separate staging Atlas hostname}
+    secrets: !override
+      - jwt_key
+      - matcher_token
+      - renderer_token
+      - source: atlas_password
+        target: mongo_password
+secrets:
+  atlas_password:
+    file: ${RC_STAGE_DIR:?Set the staging secret directory}/atlas_password

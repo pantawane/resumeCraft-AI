@@ -36,6 +36,18 @@ An initial Docker snapshot after the browser journey measured API 51 MiB, matche
 
 Keep the INR 500 ceiling. At an illustrative INR 90 per USD, the Railway RAM example is INR 585 and Lightsail is INR 1080. Actual billing depends on exchange rate, tax, usage and region. Evaluate sleeping services with synthetic data before choosing a paid plan.
 
+## Cloud rehearsal
+
+Build from the repository root with `docker build -f Dockerfile.stage -t rc-cloud:check .`. The Dockerfile-specific allowlist excludes local credentials, exports and model caches. The build fetches the pinned encoder and compiler and prepares TeX packages with synthetic content. Package names in matching/tecnoai.prefetch accelerate the first build.
+
+Use one Free Render Docker web service named rc-v2-stage from v2/private-matching-stage. Set Dockerfile Path to ./Dockerfile.stage and disable automatic deploys. Keep production projects and domains separate. Confirm there is no payment method and enough shared free quota before deploying.
+
+Set RC_STAGE_ATLAS_HOST to the bare rc-v2-stage Atlas hostname. The rc_stage account should have readWrite only on resumecraft_stage. Store RC_STAGE_PASSWORD and an unrelated random RC_STAGE_INVITE in Render's secret environment settings. Never pass credentials in URLs or build arguments. Restrict Atlas ingress to approved staging egress ranges. Keep private data out of this environment.
+
+Open the service and enter the invitation. The Secure, HttpOnly cookie expires after eight hours. The API generates fresh signing and worker keys on restart, so sign in again after a restart. GET /api/stage-ready checks the database and both workers. Check the invitation wall, login, save/reload, scoring, export and logout after each deploy. A working homepage alone does not verify connectivity.
+
+The workers use separate Linux users, tokens and loopback ports in a shared container. This setup lacks the network and filesystem isolation of the dedicated local containers. Keep the stronger isolation for production. Suspend the staging service and revoke its dedicated credentials and IP entries when testing ends.
+
 ## Hosted release gate
 
-Choose a region and cost ceiling before provisioning. Use a separate staging project, restricted database user, private networks, TLS and a fixed preview origin. The current staging configuration intentionally accepts only the local setup. Verify a hosted secret adapter and production routing separately. Run both journeys there, test earlier share links using fixtures, monitor errors, worker timeouts and peak memory under load, verify backup recovery and record deployment IDs. Roll back by restoring the previous API and frontend versions together. Keep schema changes backward compatible and rehearse restoration into a separate database. Leave main and production unchanged pending approval.
+Verify production routing separately. Run both journeys, test earlier share links using fixtures, monitor errors, worker timeouts and peak memory under load, verify backup recovery and record deployment IDs. Roll back by restoring the previous API and frontend versions together. Keep schema changes backward compatible and rehearse restoration into a separate database. Leave main and production unchanged pending approval.
