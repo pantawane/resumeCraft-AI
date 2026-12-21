@@ -1,6 +1,6 @@
 import { mongoUri, hosted, isLocal, isTest, providersDisabled, cloudStage } from './configs/runtime.js';
 import express from "express";
-import { stageAccess } from './middleware/stageAccess.js';
+import { stageAccess, stageTrafficLimit } from './middleware/stageAccess.js';
 import cors from "cors";
 
 import mongoose from "mongoose";
@@ -47,7 +47,7 @@ app.use(cors({ origin: origin || false }));
 app.use(express.json({ limit: '10mb' }));
 
 // ✅ General rate limit on all routes
-app.use(generalLimiter);
+app.use(cloudStage ? stageTrafficLimit(generalLimiter) : generalLimiter);
 
 // Mongoose shares its connection pool across requests.
 app.use(async (req, res, next) => {

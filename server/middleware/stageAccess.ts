@@ -3,6 +3,15 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 
 // A separate invitation protects the entire rehearsal, including signup and public links.
+export function stageTrafficLimit(applicationLimit: express.RequestHandler): express.RequestHandler {
+  // Render probes every five seconds, exceeding the normal 100 requests per 15 minutes.
+  const probes = rateLimit({ windowMs: 60_000, max: 60 });
+  return (req, res, next) => {
+    const limit = req.method === 'GET' && req.path === '/api/stage-ready' ? probes : applicationLimit;
+    return limit(req, res, next);
+  };
+}
+
 export function stageAccess(invitation: string) {
   if (!/^[a-zA-Z0-9_-]{24,128}$/.test(invitation)) throw new Error('Missing staging invitation.');
   const digest = (value: string) => createHash('sha256').update(value).digest();
@@ -22,7 +31,7 @@ export function stageAccess(invitation: string) {
     });
   router.use((req, res, next) => {
     res.set('Cache-Control', 'private, no-store');
-    if (req.path === '/api/stage-ready' ||
+    if ((req.method === 'GET' && req.path === '/api/stage-ready') ||
         req.headers.cookie?.split(/; */).includes('__Host-rcstage=' + ticket)) return next();
     if (req.path.startsWith('/api/') || req.method !== 'GET') {
       return res.status(403).json({ message: 'Staging invitation required.' });

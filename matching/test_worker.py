@@ -1,5 +1,6 @@
 """Run the stage-only HTTP contract locally with a temporary secret and no account data."""
 import secrets
+from http.client import HTTPConnection
 import threading
 import time
 import unittest
@@ -45,7 +46,18 @@ class WorkerTests(unittest.TestCase):
                 request("render", body={}, status=404)
                 result = request("score", body={"private": "sample"}, status=422)
                 self.assertNotIn("sample", str(result))
-                request("score", body={"description": "a" * 2_000_001}, status=413)
+                # The middleware rejects the advertised size before reading a body.
+                # Writing 2 MB after rejection races the socket close on Windows.
+                conn = HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    conn.request("POST", "/score", headers={
+                        "Authorization": "Bearer " + token,
+                        "Content-Length": "2000001",
+                        "Expect": "100-continue",
+                    })
+                    self.assertEqual(conn.getresponse().status, 413)
+                finally:
+                    conn.close()
         finally:
             server.should_exit = True
             thread.join(timeout=5)

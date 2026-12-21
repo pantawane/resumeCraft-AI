@@ -48,6 +48,12 @@ Open the service and enter the invitation. The Secure, HttpOnly cookie expires a
 
 The workers use separate Linux users, tokens and loopback ports in a shared container. This setup lacks the network and filesystem isolation of the dedicated local containers. Keep the stronger isolation for production. Suspend the staging service and revoke its dedicated credentials and IP entries when testing ends.
 
+### Hosted rehearsal checks
+
+Use GET /api/stage-ready for the Render health check. It has a separate 60-per-minute limit in cloud staging. Sharing the application budget caused HTTP 429, restarts and session loss. Observe at least 15 minutes of continuous checks and confirm a signed-in session can still save a draft.
+
+For a synthetic comparison, save two distinct originals and one verified skill. Rank both, tailor the winner, open the editable copy and repeat the same job. Confirm the original scores are unchanged and the second run finds the existing version. Verify upload separately from manual entry. Renew temporary Atlas network entries only while rehearsal access is needed.
+
 ## Hosted release gate
 
 Verify production routing separately. Run both journeys, test earlier share links using fixtures, monitor errors, worker timeouts and peak memory under load, verify backup recovery and record deployment IDs. Roll back by restoring the previous API and frontend versions together. Keep schema changes backward compatible and rehearse restoration into a separate database. Leave main and production unchanged pending approval.
