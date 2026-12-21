@@ -4,6 +4,7 @@ import os
 import secrets
 import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -28,8 +29,38 @@ def credential(name, group, value=None):
 
 
 def start(uid, args, **env):
-    children.append(subprocess.Popen(args, user=uid, group=uid, extra_groups=[],
-                                     env={**base, **env}, umask=0o077))
+    child = subprocess.Popen(args, user=uid, group=uid, extra_groups=[],
+                             env={**base, **env}, umask=0o077)
+    children.append((uid, child))
+
+
+def signal_child(uid, child, sig):
+    if child.poll() is not None:
+        return
+    try:
+        child.send_signal(sig)
+    except PermissionError:
+        # Render drops CAP_KILL. Signal only this unreaped child as its own user.
+        subprocess.run(
+            [sys.executable, "-I", "-S", "-c",
+             "import os, sys\ntry: os.kill(int(sys.argv[1]), int(sys.argv[2]))\n"
+             "except ProcessLookupError: pass", str(child.pid), str(int(sig))],
+            user=uid, group=uid, extra_groups=[], env={}, timeout=2, check=True,
+        )
+
+
+def shutdown():
+    for uid, child in children:
+        signal_child(uid, child, signal.SIGTERM)
+    deadline = time.monotonic() + 8
+    for uid, child in children:
+        try:
+            child.wait(timeout=max(0, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            print(f"Staging shutdown: forcing exit for uid {uid}", flush=True)
+            signal_child(uid, child, signal.SIGKILL)
+            child.wait(timeout=2)
+    print(f"Staging shutdown complete: {len(children)} processes reaped", flush=True)
 
 
 def stop(*_):
@@ -55,7 +86,7 @@ def main():
           NODE_ENV="staging", PORT=os.getenv("PORT", "10000"), CLIENT_ORIGIN=origin,
           RC_STAGE_RENDER="1", RC_STAGE_ATLAS_HOST=atlas, RC_STAGE_PASSWORD=password,
           RC_STAGE_INVITE=invitation)
-    while all(child.poll() is None for child in children):
+    while all(child.poll() is None for _, child in children):
         time.sleep(1)
     raise SystemExit("Staging process stopped")
 
@@ -65,10 +96,5 @@ if __name__ == "__main__":
     try:
         main()
     finally:
-        for child in children:
-            child.terminate()
-        for child in children:
-            try:
-                child.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                child.kill()
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        shutdown()

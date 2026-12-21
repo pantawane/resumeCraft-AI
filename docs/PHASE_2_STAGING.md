@@ -50,6 +50,8 @@ The workers use separate Linux users, tokens and loopback ports in a shared cont
 
 ### Hosted rehearsal checks
 
+Test the cloud launcher with Docker's `--cap-drop=KILL` and synthetic settings. Stop the container after both workers report ready. Expect exit code 0 and a shutdown log confirming three processes reaped. On restricted hosts the launcher retries denied signals as the target service user without passing any environment secrets. After deploying, restart the new revision and inspect the retiring instance's logs separately from the previous revision.
+
 Use GET /api/stage-ready for the Render health check. It has a separate 60-per-minute limit in cloud staging. Sharing the application budget caused HTTP 429, restarts and session loss. Observe at least 15 minutes of continuous checks and confirm a signed-in session can still save a draft.
 
 For a synthetic comparison, save two distinct originals and one verified skill. Rank both, tailor the winner, open the editable copy and repeat the same job. Confirm the original scores are unchanged and the second run finds the existing version. Verify upload separately from manual entry. Renew temporary Atlas network entries only while rehearsal access is needed.

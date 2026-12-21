@@ -2,11 +2,43 @@
 import os
 import secrets
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 with patch.dict(os.environ, {name: "1" for name in (
         "PYTHONDONTWRITEBYTECODE", "OPENBLAS_NUM_THREADS", "TOKENIZERS_PARALLELISM", "PYTHONUNBUFFERED")}):
     from scripts import cloud_stage as stage
+
+
+class ShutdownTests(unittest.TestCase):
+    def test_signal_as_worker_only_when_denied(self):
+        child = Mock(pid=123)
+        child.poll.return_value = None
+        with patch.object(stage.subprocess, "run") as helper:
+            stage.signal_child(10001, child, stage.signal.SIGTERM)
+            helper.assert_not_called()
+            child.send_signal.side_effect = PermissionError
+            stage.signal_child(10001, child, stage.signal.SIGTERM)
+            helper.assert_called_once()
+            args, options = helper.call_args
+            self.assertEqual(args[0][-2:], ["123", str(int(stage.signal.SIGTERM))])
+            self.assertEqual((options["user"], options["group"]), (10001, 10001))
+            self.assertEqual(options["extra_groups"], [])
+            self.assertEqual(options["env"], {})
+            self.assertTrue(options["check"])
+
+    def test_reap_exited_and_stubborn_children(self):
+        done, slow = Mock(), Mock()
+        done.poll.return_value = 0
+        slow.poll.return_value = None
+        slow.wait.side_effect = [stage.subprocess.TimeoutExpired("worker", 8), 0]
+        with patch.object(stage, "children", [(10001, done), (10002, slow)]), \
+                patch.object(stage.signal, "SIGKILL", 9, create=True):
+            stage.shutdown()
+        done.send_signal.assert_not_called()
+        done.wait.assert_called_once()
+        self.assertEqual([call.args[0] for call in slow.send_signal.call_args_list],
+                         [stage.signal.SIGTERM, 9])
+        self.assertEqual(slow.wait.call_count, 2)
 
 
 class CloudSessionTests(unittest.TestCase):
